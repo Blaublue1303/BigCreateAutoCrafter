@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.blaublue1303.bigcreateautocrafter.mixinplugin.BcacMixinPlugin;
 import com.blaublue1303.bigcreateautocrafter.client.ClientProfileCache;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
 import com.blaublue1303.bigcreateautocrafter.recipe.FactoryArrangements;
@@ -74,7 +75,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen {
     @Unique
     private Optional<FactoryArrangements.Target> bcac$target() {
         Minecraft mc = Minecraft.getInstance();
-        if (availableCraftingRecipe == null || mc.level == null) {
+        if (availableCraftingRecipe == null || mc.level == null || !BcacMixinPlugin.gaugeAvailable()) {
             return Optional.empty();
         }
         // the address box only exists after init(); before that the saved address is the current one
@@ -86,7 +87,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen {
     @Inject(method = "searchForCraftingRecipe", at = @At("TAIL"))
     private void bcac$findMechanicalRecipe(CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (availableCraftingRecipe != null || mc.level == null || behaviour.targetedBy.isEmpty()) {
+        if (availableCraftingRecipe != null || mc.level == null || behaviour.targetedBy.isEmpty() || !BcacMixinPlugin.gaugeAvailable()) {
             return;
         }
         List<CrafterRegion> regions = ClientProfileCache.all().stream()

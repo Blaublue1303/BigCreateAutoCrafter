@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
+import com.blaublue1303.bigcreateautocrafter.Config;
 import com.blaublue1303.bigcreateautocrafter.compat.create.ConnectedCrafterGroup;
 import com.blaublue1303.bigcreateautocrafter.order.SplitOrderUnpacking;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterProfile;
@@ -122,6 +123,26 @@ public class SplitOrderGameTests {
             helper.assertTrue(unpack(helper, setup, withoutRecipe), "The waiting package must go in once the recipe is known");
             assertCraftersHoldPattern(helper, setup);
         } finally {
+            profiles.remove(profile.id());
+        }
+        helper.succeed();
+    }
+
+    /** {@code splitOrderWaitSeconds = 0}: even a registered region does not wait. */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void waitingCanBeSwitchedOff(GameTestHelper helper) {
+        Setup setup = setUp(helper);
+        ProfileManager profiles = ProfileManager.get(helper.getLevel().getServer());
+        CrafterProfile profile = new CrafterProfile(UUID.randomUUID(), "NoWait", helper.getLevel().dimension(), UUID.randomUUID(),
+                List.of(setup.region()));
+        profiles.put(profile);
+        int before = Config.SPLIT_ORDER_WAIT_SECONDS.get();
+        Config.SPLIT_ORDER_WAIT_SECONDS.set(0);
+        try {
+            helper.assertTrue(unpack(helper, setup, box(105, 1, setup.recipe(), new ItemStack(Items.OAK_PLANKS, 4))),
+                    "With waiting switched off the package must be unpacked right away");
+        } finally {
+            Config.SPLIT_ORDER_WAIT_SECONDS.set(before);
             profiles.remove(profile.id());
         }
         helper.succeed();

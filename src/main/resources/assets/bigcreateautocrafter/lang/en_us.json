@@ -38,6 +38,7 @@
   "bigcreateautocrafter.selector.no_profiles": "Create a profile: hold Ctrl and right-click a Mechanical Crafter.",
   "bigcreateautocrafter.transfer.unsupported": "This recipe has no fixed ingredients and cannot be ordered.",
   "bigcreateautocrafter.transfer.no_region": "The recipe does not fit into any region of \"%s\".",
+  "bigcreateautocrafter.transfer.disabled": "Not available with this Create version (see the log). Choose \"Standard\" or update Big Create Auto Crafter.",
   "bigcreateautocrafter.selector.button_standard": "Create 3×3",
   "bigcreateautocrafter.selector.manage": "Manage profiles…",
   "bigcreateautocrafter.manager.title": "Crafter Profiles",
