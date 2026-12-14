@@ -2,6 +2,7 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'net.neoforged.moddev' version '2.0.148'
+    id 'me.modmuss50.mod-publish-plugin' version '0.8.4'
     id 'idea'
 }
 
@@ -216,5 +217,34 @@ idea {
     module {
         downloadSources = true
         downloadJavadoc = true
+    }
+}
+
+// CurseForge-Upload, laeuft ueber .github/workflows/release.yml.
+// Lokal: ./gradlew publishMods (ohne CURSEFORGE_TOKEN nur ein Probelauf).
+publishMods {
+    file = jar.archiveFile
+    displayName = "${mod_name} ${project.version}"
+    version = project.version.toString()
+    changelog = providers.provider {
+        // Nur den Abschnitt der aktuellen Version aus CHANGELOG.md nehmen
+        def text = file('CHANGELOG.md').text
+        def m = text =~ /(?s)## \[?${java.util.regex.Pattern.quote(project.version.toString())}\]?[^\n]*\n(.*?)(?=\n## |\z)/
+        m.find() ? m.group(1).trim() : "Siehe CHANGELOG.md"
+    }
+    type = STABLE
+    modLoaders.add('neoforge')
+    dryRun = providers.environmentVariable('CURSEFORGE_TOKEN').getOrNull() == null ||
+            (providers.gradleProperty('curseforge_project_id').getOrElse('0') in ['', '0'])
+
+    curseforge {
+        projectId = providers.gradleProperty('curseforge_project_id')
+        accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
+        minecraftVersions.add(minecraft_version)
+        javaVersions.add(JavaVersion.VERSION_21)
+        clientRequired = true
+        serverRequired = true
+        requires('create')
+        optional('jei')
     }
 }
