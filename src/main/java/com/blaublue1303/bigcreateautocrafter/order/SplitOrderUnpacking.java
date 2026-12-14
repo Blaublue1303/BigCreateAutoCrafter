@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.blaublue1303.bigcreateautocrafter.Config;
 import com.blaublue1303.bigcreateautocrafter.compat.create.CreateCompat;
 import com.blaublue1303.bigcreateautocrafter.profile.RegionOwners;
 import com.simibubi.create.content.logistics.box.PackageItem;
@@ -29,13 +30,11 @@ import net.minecraft.world.level.Level;
  *   <li>A package with recipe is unpacked as usual and its recipe remembered.</li>
  *   <li>A package without recipe whose order has a remembered recipe is unpacked with that recipe.</li>
  *   <li>A package without recipe and no remembered recipe waits (stays in the packager) if the crafters are a
- *       registered region, at most {@value #MAX_WAIT_TICKS} ticks, then Create's own behaviour is used. Other crafter
+ *       registered region, at most {@link Config#splitOrderWaitTicks()} ticks (server config, default 5 minutes), then Create's own behaviour is used. Other crafter
  *       groups keep Create's behaviour right away.</li>
  * </ul>
  */
 public final class SplitOrderUnpacking {
-    /** How long a package without recipe waits at a registered region for the package of its order with the recipe. */
-    public static final long MAX_WAIT_TICKS = 20 * 60 * 5;
     /** Waiting is reported to the owner after this long (short waits are normal: packages travel differently). */
     static final long WARN_AFTER_TICKS = 20 * 20;
     /** A remembered recipe is dropped this long after its last use. */
@@ -99,8 +98,12 @@ public final class SplitOrderUnpacking {
         if (RegionOwners.of(serverLevel, controller.get()).isEmpty()) {
             return create.unpack(context); // a crafter group nobody registered: Create's behaviour
         }
+        long maxWait = Config.splitOrderWaitTicks();
+        if (maxWait <= 0) {
+            return create.unpack(context); // waiting switched off in the server config
+        }
         long since = WAITING_SINCE.computeIfAbsent(key, k -> now);
-        if (now - since < MAX_WAIT_TICKS) {
+        if (now - since < maxWait) {
             if (now - since >= WARN_AFTER_TICKS) {
                 DeliveryWarnings.waitingForRecipe(serverLevel, controller.get());
             }
@@ -118,7 +121,7 @@ public final class SplitOrderUnpacking {
     private static void expire(long now) {
         // game time can also jump back (another world in single player): drop such entries as well
         RECIPES.values().removeIf(r -> now < r.lastUse() || now - r.lastUse() > RECIPE_TTL_TICKS);
-        WAITING_SINCE.values().removeIf(since -> now < since || now - since > MAX_WAIT_TICKS + RECIPE_TTL_TICKS);
+        WAITING_SINCE.values().removeIf(since -> now < since || now - since > Config.splitOrderWaitTicks() + RECIPE_TTL_TICKS);
     }
 
     public static void clear() {

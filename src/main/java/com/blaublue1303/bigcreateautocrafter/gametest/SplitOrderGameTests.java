@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.UUID;
 
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
+import com.blaublue1303.bigcreateautocrafter.Config;
 import com.blaublue1303.bigcreateautocrafter.compat.create.ConnectedCrafterGroup;
+import com.blaublue1303.bigcreateautocrafter.compat.create.CreateCompat;
 import com.blaublue1303.bigcreateautocrafter.order.SplitOrderUnpacking;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterProfile;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
@@ -17,6 +19,7 @@ import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.crafter.CrafterHelper;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packagePort.PackagePortBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlock;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
@@ -127,11 +130,46 @@ public class SplitOrderGameTests {
         helper.succeed();
     }
 
+    /** {@code splitOrderWaitSeconds = 0}: even a registered region does not wait. */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void waitingCanBeSwitchedOff(GameTestHelper helper) {
+        Setup setup = setUp(helper);
+        ProfileManager profiles = ProfileManager.get(helper.getLevel().getServer());
+        CrafterProfile profile = new CrafterProfile(UUID.randomUUID(), "NoWait", helper.getLevel().dimension(), UUID.randomUUID(),
+                List.of(setup.region()));
+        profiles.put(profile);
+        int before = Config.SPLIT_ORDER_WAIT_SECONDS.get();
+        Config.SPLIT_ORDER_WAIT_SECONDS.set(0);
+        try {
+            helper.assertTrue(unpack(helper, setup, box(105, 1, setup.recipe(), new ItemStack(Items.OAK_PLANKS, 4))),
+                    "With waiting switched off the package must be unpacked right away");
+        } finally {
+            Config.SPLIT_ORDER_WAIT_SECONDS.set(before);
+            profiles.remove(profile.id());
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = TestCrafters.ARENA)
     public static void unregisteredGroupKeepsCreateBehaviour(GameTestHelper helper) {
         Setup setup = setUp(helper);
         helper.assertTrue(unpack(helper, setup, box(103, 1, setup.recipe(), new ItemStack(Items.OAK_PLANKS, 4))),
                 "A group nobody registered must unpack like Create, without waiting");
+        helper.succeed();
+    }
+
+    /** Ctrl + right-click takes the address of a Frogport on the packager in front of the crafters. */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void readsAddressOfFrogportOnPackager(GameTestHelper helper) {
+        Setup setup = setUp(helper);
+        helper.assertTrue(CreateCompat.deliveryAddress(helper.getLevel(), setup.group()).isEmpty(), "No packager yet: no address");
+        BlockPos packagerRel = new BlockPos(3, 1, 2);
+        helper.setBlock(packagerRel, AllBlocks.PACKAGER.getDefaultState().setValue(PackagerBlock.FACING, Direction.NORTH));
+        helper.setBlock(packagerRel.above(), AllBlocks.PACKAGE_FROGPORT.getDefaultState());
+        PackagePortBlockEntity port = (PackagePortBlockEntity) helper.getBlockEntity(packagerRel.above());
+        port.addressFilter = "Crusher";
+        helper.assertTrue(CreateCompat.deliveryAddress(helper.getLevel(), setup.group()).equals(java.util.Optional.of("Crusher")),
+                "Address of the Frogport must be found, got " + CreateCompat.deliveryAddress(helper.getLevel(), setup.group()));
         helper.succeed();
     }
 

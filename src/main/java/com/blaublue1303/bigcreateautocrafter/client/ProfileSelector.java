@@ -83,7 +83,9 @@ public final class ProfileSelector {
             return;
         }
         panel = null;
-        tag = new Rect2i(0, screen.getGuiTop() + SEARCH_ROW_Y, MIN_TAG_WIDTH, CreateUi.CARD_HEIGHT);
+        int y = screen.getGuiTop() + SEARCH_ROW_Y + ClientConfig.tagOffsetY();
+        y = Math.max(0, Math.min(y, screen.height - CreateUi.CARD_HEIGHT));
+        tag = new Rect2i(0, y, MIN_TAG_WIDTH, CreateUi.CARD_HEIGHT);
         layoutTag(screen, MIN_TAG_WIDTH);
         // Create rebuilds this list in every init and hands it to JEI as the area to keep free.
         jeiAreas = screen.getExtraAreas();

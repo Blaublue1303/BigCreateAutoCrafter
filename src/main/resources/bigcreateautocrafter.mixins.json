@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.blaublue1303.bigcreateautocrafter.mixin",
+  "plugin": "com.blaublue1303.bigcreateautocrafter.mixinplugin.BcacMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ConnectedInputAccessor",
@@ -14,6 +15,6 @@
     "client.StockKeeperRequestScreenMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

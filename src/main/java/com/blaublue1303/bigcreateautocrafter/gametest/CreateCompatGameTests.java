@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
+import com.blaublue1303.bigcreateautocrafter.mixinplugin.BcacMixinPlugin;
 import com.blaublue1303.bigcreateautocrafter.compat.create.ConnectedCrafterGroup;
 import com.blaublue1303.bigcreateautocrafter.compat.create.CreateCompat;
 import com.simibubi.create.AllBlocks;
@@ -28,6 +29,15 @@ public class CreateCompatGameTests {
 
     private static BlockState crafterFacing(Direction facing) {
         return AllBlocks.MECHANICAL_CRAFTER.getDefaultState().setValue(HorizontalKineticBlock.HORIZONTAL_FACING, facing);
+    }
+
+    /** Every server-side injection must find its place in this Create version (otherwise features switch off). */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void mixinsApply(GameTestHelper helper) {
+        BcacMixinPlugin.verifyAll(BcacMixinPlugin.SERVER_TARGETS);
+        helper.assertTrue(BcacMixinPlugin.INACTIVE.isEmpty(), "Inactive mixins: " + BcacMixinPlugin.INACTIVE);
+        helper.assertTrue(BcacMixinPlugin.largeOrdersAvailable(), "Large orders must be available");
+        helper.succeed();
     }
 
     @GameTest(template = TestCrafters.ARENA)

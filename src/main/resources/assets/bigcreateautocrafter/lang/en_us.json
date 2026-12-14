@@ -20,6 +20,7 @@
   "message.bigcreateautocrafter.limit_regions": "A profile can have at most %s regions.",
   "message.bigcreateautocrafter.limit_profiles": "You can have at most %s profiles.",
   "message.bigcreateautocrafter.address_hint": "Set the package address of the region in the Stock Keeper under \"Manage profiles…\".",
+  "message.bigcreateautocrafter.address_detected": "Package address \"%s\" taken from the Frogport on the packager. Change it in the Stock Keeper under \"Manage profiles…\".",
   "message.bigcreateautocrafter.list_empty": "You have no crafter profiles yet. Hold Ctrl and right-click a Mechanical Crafter.",
   "message.bigcreateautocrafter.selected": "Ctrl + right-click now adds regions to \"%s\".",
   "message.bigcreateautocrafter.renamed": "Profile renamed to \"%s\".",
@@ -38,6 +39,7 @@
   "bigcreateautocrafter.selector.no_profiles": "Create a profile: hold Ctrl and right-click a Mechanical Crafter.",
   "bigcreateautocrafter.transfer.unsupported": "This recipe has no fixed ingredients and cannot be ordered.",
   "bigcreateautocrafter.transfer.no_region": "The recipe does not fit into any region of \"%s\".",
+  "bigcreateautocrafter.transfer.disabled": "Not available with this Create version (see the log). Choose \"Standard\" or update Big Create Auto Crafter.",
   "bigcreateautocrafter.selector.button_standard": "Create 3×3",
   "bigcreateautocrafter.selector.manage": "Manage profiles…",
   "bigcreateautocrafter.manager.title": "Crafter Profiles",
@@ -68,5 +70,7 @@
   "bigcreateautocrafter.factory.address_tip": "Packages go to the gauge's address",
   "message.bigcreateautocrafter.delivery_waiting": "\"%s\" is waiting for the package with the recipe info. The ingredients come from several packagers; the other packages are put in once it has arrived.",
   "message.bigcreateautocrafter.delivery_gave_up": "\"%s\": no package with the recipe info arrived within 5 minutes. The items are filled in one after another, as Create does. A Repackager in front of the crafters prevents this.",
-  "message.bigcreateautocrafter.delivery_incomplete": "\"%s\": not every crafter of the group can be reached, the package waits. Check the crafter connections; Ctrl + right-click updates the region."
+  "message.bigcreateautocrafter.delivery_incomplete": "\"%s\": not every crafter of the group can be reached, the package waits. Check the crafter connections; Ctrl + right-click updates the region.",
+  "bigcreateautocrafter.configuration.splitOrderWaitSeconds": "Wait for the recipe package (seconds)",
+  "bigcreateautocrafter.configuration.tagOffsetY": "Profile tag: move down (pixels)"
 }

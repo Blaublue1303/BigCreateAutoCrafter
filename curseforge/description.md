@@ -46,7 +46,7 @@ Click the tag to see every option as a card. Regions hang from their profile on 
 
 ### 3. Set the package address
 
-Open **Manage profiles…** and click the address field of a region. Enter the address of the packager at your crafters, then press Enter. When you order with that region, the address is filled into the Stock Keeper for you.
+If a Frogport sits on the packager in front of your crafters, its address is taken over when you Ctrl + right-click. Otherwise open **Manage profiles…** and click the address field of a region. Enter the address of the packager at your crafters, then press Enter. When you order with that region, the address is filled into the Stock Keeper for you.
 
 ![Crafter Profiles menu](description-images/05-profile-menu.png)
 
@@ -74,7 +74,7 @@ Create attaches the crafting information only to the packages of **one** package
 | Situation | without Repackager | with Repackager |
 |---|---|---|
 | 1 craft, all ingredients from **one** packager | ✅ | ✅ |
-| 1 craft, ingredients from **several** packagers | ✅ for registered regions (packages without recipe wait for the one with it, up to 5 minutes) | ✅ |
+| 1 craft, ingredients from **several** packagers | ✅ for registered regions (packages without recipe wait for the one with it, up to 5 minutes by default, server config `splitOrderWaitSeconds`) | ✅ |
 | **several** crafts in one order | ❌ | ✅ one package per craft |
 
 A Factory Gauge always requests one craft per order, so it works without a Repackager even when the ingredients come from several storages. If a delivery cannot be put in as ordered, the owner of the crafters gets a chat message instead of a silently wrong craft.

@@ -112,7 +112,10 @@ public final class ProfileService {
             return;
         }
         List<String> layout = scanned.getOrThrow();
-        CrafterRegion region = new CrafterRegion(CrafterRegion.sizeLabel(layout), controller, group.get().facing(), layout, "", CreateCompat.exitIndex(level, group.get()));
+        // the address of a Frogport on the packager in front of the crafters, if there is one
+        String address = CreateCompat.deliveryAddress(level, group.get())
+                .filter(a -> a.length() <= CrafterRegion.MAX_ADDRESS_LENGTH).orElse("");
+        CrafterRegion region = new CrafterRegion(CrafterRegion.sizeLabel(layout), controller, group.get().facing(), layout, address, CreateCompat.exitIndex(level, group.get()));
 
         Optional<CrafterProfile> active = secondary ? Optional.empty() : activeProfile(player);
         if (active.isPresent()) {
@@ -133,7 +136,11 @@ public final class ProfileService {
             select(player, profile);
             tell(player, Component.translatable(MSG + "profile_created", profile.name(), region.name()).withStyle(ChatFormatting.GREEN));
         }
-        tell(player, Component.translatable(MSG + "address_hint").withStyle(ChatFormatting.GRAY));
+        if (address.isEmpty()) {
+            tell(player, Component.translatable(MSG + "address_hint").withStyle(ChatFormatting.GRAY));
+        } else {
+            tell(player, Component.translatable(MSG + "address_detected", address).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     private static int indexOfRegionIn(CrafterProfile profile, ConnectedCrafterGroup group) {

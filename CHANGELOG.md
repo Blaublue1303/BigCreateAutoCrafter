@@ -1,5 +1,41 @@
 # Changelog
 
+> **AI disclosure:** This mod was made with the help of AI (Claude by Anthropic). Analysis, code and texts were largely written by the AI and are tested and published by Blaublue1303.
+
+## [0.2.0]
+
+Made with the help of AI (Claude by Anthropic). Contains everything from 0.1.7, which was not uploaded on its own.
+
+**Fixes**
+- Orders whose ingredients come from several packagers (storages) without a Repackager are now crafted correctly. Before, only the first package carried the recipe and Create filled the others into the crafters one after another, which put items into the wrong crafters "after a while" (multiplayer report). Now all packages of an order use the same recipe. A package without recipe waits in the packager of a registered region until the package with the recipe arrives (0.1.7).
+- The owner of a setup gets a chat message when a package waits or cannot be used, instead of a silent wrong craft (0.1.7).
+- The region check every 5 seconds no longer loads chunks (0.1.7).
+
+**New**
+- Ctrl + right-click takes the package address from a Frogport on the packager in front of the crafters, so you no longer have to type it in.
+- Server config `splitOrderWaitSeconds` (default 300): how long a package without recipe waits for the one with the recipe. While it waits, that packager unpacks nothing else. 0 = do not wait.
+- Client config `tagOffsetY`: moves the profile tag at the Stock Keeper down, e.g. when another mod draws at the same place.
+- All config entries have names in the config screen (English and German).
+
+**Compatibility**
+- Runs with NeoForge 21.1.219 or newer, the same minimum as Create 6.0.10 (before: 21.1.250). Tested automatically with 21.1.219.
+- If a future Create update changes code this mod needs, the game still starts. The affected feature switches back to Create's own behaviour (the JEI "+" shows a hint) and the log names it, instead of the game refusing to start.
+
+**Other**
+- Logo, link to the CurseForge page, longer description and AI note in the mod list.
+- The client test (real Minecraft window: Stock Keeper, JEI, profile menu, Factory Gauge) now runs on every change in GitHub Actions, next to 32 GameTests.
+- Releases are built and uploaded to CurseForge automatically.
+
+## [0.1.6]
+
+- Stored regions stay in line with the real crafters: checked every 5 seconds, fixed and synced when the setup changed. Name and address are kept.
+- A package is not unpacked into a crafter group that is not completely reachable; it waits and is tried again.
+
+## [0.1.5]
+
+- Small recipes are placed at the output of a big setup (the crafter whose arrow points out of the group) instead of the top left corner.
+- Network protocol 5: client and server need 0.1.5 or newer.
+
 ## [0.1.4]
 
 - License metadata changed to MIT, the license file is included in the jar. No code changes.

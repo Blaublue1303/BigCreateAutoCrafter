@@ -12,6 +12,9 @@ import com.simibubi.create.content.kinetics.crafter.ConnectedInputHandler;
 import com.simibubi.create.content.kinetics.crafter.CrafterHelper;
 import com.simibubi.create.content.kinetics.crafter.MechanicalCrafterBlock;
 import com.simibubi.create.content.kinetics.crafter.MechanicalCrafterBlockEntity;
+import com.simibubi.create.content.logistics.packagePort.PackagePortBlockEntity;
+import com.simibubi.create.content.logistics.packager.PackagerBlock;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -134,6 +137,31 @@ public final class CreateCompat {
     }
 
     /** Position of the controller of the crafter group at {@code pos}; empty if there is no crafter there. */
+    /**
+     * The address packages for this group are sent to: the address filter of a Frogport sitting on a Packager that
+     * unpacks into one of the group's crafters. Empty if there is none or it has no address.
+     */
+    public static Optional<String> deliveryAddress(Level level, ConnectedCrafterGroup group) {
+        for (BlockPos member : group.members()) {
+            for (Direction side : Direction.values()) {
+                BlockPos packagerPos = member.relative(side);
+                if (!level.isLoaded(packagerPos) || !(level.getBlockEntity(packagerPos) instanceof PackagerBlockEntity)) {
+                    continue;
+                }
+                Direction facing = level.getBlockState(packagerPos).getOptionalValue(PackagerBlock.FACING).orElse(Direction.UP);
+                // a packager unpacks into the block behind it (Create: worldPosition.relative(facing.getOpposite()))
+                if (!packagerPos.relative(facing.getOpposite()).equals(member)) {
+                    continue;
+                }
+                if (level.getBlockEntity(packagerPos.above()) instanceof PackagePortBlockEntity port
+                        && port.addressFilter != null && !port.addressFilter.isBlank()) {
+                    return Optional.of(port.addressFilter.trim());
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
     public static Optional<BlockPos> controllerPos(Level level, BlockPos pos) {
         MechanicalCrafterBlockEntity crafter = CrafterHelper.getCrafter(level, pos);
         return crafter == null ? Optional.empty() : Optional.of(controllerOf(crafter));

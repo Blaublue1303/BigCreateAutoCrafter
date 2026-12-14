@@ -8,8 +8,15 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="blaublue1303"
+logoFile="bcac_logo.png"
+displayURL="https://www.curseforge.com/projects/1778075"
+credits="Made with AI assistance (Claude by Anthropic). Uses Create by the Creators of Create."
 description='''
-Extends the Create Stock Keeper crafting workflow to larger Mechanical Crafter setups.
+Lets Create's Stock Keeper and Factory Gauges order and craft recipes on big Mechanical Crafter setups (larger than 3x3, e.g. a crushing wheel with 21 ingredients).
+
+Ctrl + right-click a Mechanical Crafter to register its connected group as a region of a profile. In the Stock Keeper pick the profile on the tag next to the window and use JEI's "+" as usual; Factory Gauges pick the right region by its package address.
+
+Made with AI assistance.
 '''
 
 [[mixins]]
@@ -18,7 +25,7 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
-    versionRange="[${neo_version},)"
+    versionRange="${neo_version_range}"
     ordering="NONE"
     side="BOTH"
 

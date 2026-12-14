@@ -15,6 +15,7 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCursorPosCallback;
 
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
+import com.blaublue1303.bigcreateautocrafter.mixinplugin.BcacMixinPlugin;
 import com.blaublue1303.bigcreateautocrafter.client.ClientProfileCache;
 import com.blaublue1303.bigcreateautocrafter.client.ClientSelection;
 import com.blaublue1303.bigcreateautocrafter.client.ProfileManagerScreen;
@@ -284,7 +285,7 @@ public final class ClientSmokeTest {
         }
     }
 
-    /** Loading the classes applies the client mixins; a broken injection target fails here (defaultRequire = 1). */
+    /** Loading the classes applies the client mixins; every injection must have found its place (BcacMixinPlugin). */
     private static void checkClientMixinTarget() {
         for (Class<?> target : List.of(StockKeeperRequestScreen.class, FactoryPanelScreen.class)) {
             try {
@@ -294,6 +295,8 @@ public final class ClientSmokeTest {
                 RESULTS.add("FAIL client mixin " + target.getSimpleName() + ": " + e);
             }
         }
+        BcacMixinPlugin.verifyAll(BcacMixinPlugin.CLIENT_TARGETS);
+        RESULTS.add((BcacMixinPlugin.INACTIVE.isEmpty() ? "PASS" : "FAIL") + " inactive mixins: " + BcacMixinPlugin.INACTIVE);
     }
 
     private static void createWorld(Minecraft mc) {

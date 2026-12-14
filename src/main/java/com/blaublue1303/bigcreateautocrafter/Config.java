@@ -22,7 +22,20 @@ public final class Config {
             .comment("Maximum number of profiles a single player may own.")
             .defineInRange("maxProfilesPerPlayer", 16, 1, 256);
 
+    public static final ModConfigSpec.IntValue SPLIT_ORDER_WAIT_SECONDS = BUILDER
+            .comment("How long (seconds) a package without recipe waits in the packager of a registered region for the package",
+                    "of the same order that carries the recipe (orders whose ingredients come from several packagers).",
+                    "While it waits, that packager unpacks nothing else. 0 = do not wait (Create's behaviour: items are filled in",
+                    "one after another, which can put them into the wrong crafters).")
+            .defineInRange("splitOrderWaitSeconds", 300, 0, 3600);
+
     static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** {@link #SPLIT_ORDER_WAIT_SECONDS} in ticks; the default when the config is not loaded (yet). */
+    public static long splitOrderWaitTicks() {
+        int seconds = SPEC.isLoaded() ? SPLIT_ORDER_WAIT_SECONDS.get() : SPLIT_ORDER_WAIT_SECONDS.getDefault();
+        return seconds * 20L;
+    }
 
     private Config() {
     }

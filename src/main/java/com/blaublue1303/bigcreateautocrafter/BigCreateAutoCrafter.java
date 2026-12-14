@@ -2,6 +2,7 @@ package com.blaublue1303.bigcreateautocrafter;
 
 import org.slf4j.Logger;
 
+import com.blaublue1303.bigcreateautocrafter.mixinplugin.BcacMixinPlugin;
 import com.blaublue1303.bigcreateautocrafter.net.BcacNetwork;
 import com.blaublue1303.bigcreateautocrafter.order.DeliveryWarnings;
 import com.blaublue1303.bigcreateautocrafter.order.SplitOrderUnpacking;
@@ -14,6 +15,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
@@ -26,6 +28,8 @@ public class BigCreateAutoCrafter {
     public BigCreateAutoCrafter(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         modEventBus.addListener(BcacNetwork::register);
+        modEventBus.addListener((FMLCommonSetupEvent event) ->
+                event.enqueueWork(() -> BcacMixinPlugin.verifyAll(BcacMixinPlugin.SERVER_TARGETS)));
         NeoForge.EVENT_BUS.addListener(ProfileSync::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(ProfileService::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(ProfileService::onRightClickBlock);

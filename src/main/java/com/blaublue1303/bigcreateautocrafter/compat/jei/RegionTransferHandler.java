@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
 import com.blaublue1303.bigcreateautocrafter.client.ClientSelection;
+import com.blaublue1303.bigcreateautocrafter.mixinplugin.BcacMixinPlugin;
 import com.blaublue1303.bigcreateautocrafter.recipe.GridRecipe;
 import com.blaublue1303.bigcreateautocrafter.recipe.Placement;
 import com.blaublue1303.bigcreateautocrafter.recipe.RegionCraftable;
@@ -87,6 +88,10 @@ public class RegionTransferHandler implements IRecipeTransferHandler<StockKeeper
         ClientSelection.Option option = ClientSelection.current(player.level().dimension());
         if (option.isStandard()) {
             return createHandler.transferRecipe(menu, recipe, recipeSlots, player, maxTransfer, doTransfer);
+        }
+        if (!BcacMixinPlugin.largeOrdersAvailable()) {
+            // A Create update changed code this feature needs: never send an order that could be crafted wrongly
+            return tooltip(Component.translatable(KEY + "disabled"));
         }
         if (!(menu.screenReference instanceof StockKeeperRequestScreen screen)) {
             return helper.createInternalError();
