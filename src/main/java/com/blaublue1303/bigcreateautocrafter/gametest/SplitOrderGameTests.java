@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
 import com.blaublue1303.bigcreateautocrafter.Config;
 import com.blaublue1303.bigcreateautocrafter.compat.create.ConnectedCrafterGroup;
+import com.blaublue1303.bigcreateautocrafter.compat.create.CreateCompat;
 import com.blaublue1303.bigcreateautocrafter.order.SplitOrderUnpacking;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterProfile;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
@@ -18,6 +19,7 @@ import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.crafter.CrafterHelper;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packagePort.PackagePortBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlock;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
@@ -153,6 +155,21 @@ public class SplitOrderGameTests {
         Setup setup = setUp(helper);
         helper.assertTrue(unpack(helper, setup, box(103, 1, setup.recipe(), new ItemStack(Items.OAK_PLANKS, 4))),
                 "A group nobody registered must unpack like Create, without waiting");
+        helper.succeed();
+    }
+
+    /** Ctrl + right-click takes the address of a Frogport on the packager in front of the crafters. */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void readsAddressOfFrogportOnPackager(GameTestHelper helper) {
+        Setup setup = setUp(helper);
+        helper.assertTrue(CreateCompat.deliveryAddress(helper.getLevel(), setup.group()).isEmpty(), "No packager yet: no address");
+        BlockPos packagerRel = new BlockPos(3, 1, 2);
+        helper.setBlock(packagerRel, AllBlocks.PACKAGER.getDefaultState().setValue(PackagerBlock.FACING, Direction.NORTH));
+        helper.setBlock(packagerRel.above(), AllBlocks.PACKAGE_FROGPORT.getDefaultState());
+        PackagePortBlockEntity port = (PackagePortBlockEntity) helper.getBlockEntity(packagerRel.above());
+        port.addressFilter = "Crusher";
+        helper.assertTrue(CreateCompat.deliveryAddress(helper.getLevel(), setup.group()).equals(java.util.Optional.of("Crusher")),
+                "Address of the Frogport must be found, got " + CreateCompat.deliveryAddress(helper.getLevel(), setup.group()));
         helper.succeed();
     }
 

@@ -1,13 +1,13 @@
 # Kontext für neue Sessions – Big Create Auto Crafter
 
-Stand: 2026-11-22, Version **0.1.7** (`gradle.properties` → `mod_version`). Diese Datei fasst alles zusammen, was eine neue Session wissen muss. Ausführliche Doku in `docs/01…07`, CurseForge-Material in `curseforge/`.
+Stand: 2026-12-14, Version **0.2.0** (`gradle.properties` → `mod_version`). Diese Datei fasst alles zusammen, was eine neue Session wissen muss. Ausführliche Doku in `docs/01…07`, CurseForge-Material in `curseforge/`.
 
 ## 1. Worum es geht
 
 - NeoForge-Mod für **Minecraft 1.21.1** und **Create 6.0.10**. Gebaut für das Modpack **Create Exta+ 2.0** des Nutzers.
 - **Ziel:** Creates Crafting-Ablauf (Stock Keeper mit JEI-„+“, Factory Gauges) funktioniert auch mit großen Mechanical-Crafter-Anlagen. Beispiel: Crushing Wheel mit 21 Zutaten auf einer 5×5-Anlage ohne Ecken.
 - **Profile:** Strg + Rechtsklick auf einen Mechanical Crafter registriert die ganze verbundene Crafter-Gruppe als **Bereich** (Region) eines **Profils**. Ein Profil kann mehrere Bereiche haben, z. B. 21er-Wand plus 3×3-Feld.
-- **Repository:** https://github.com/Blaublue1303/BigCreateAutoCrafter (öffentlich). `main` steht auf 0.1.4 (PR #1–#3 gemerged). 0.1.5–0.1.7 liegen auf Zweigen, siehe Abschnitt 11.
+- **Repository:** https://github.com/Blaublue1303/BigCreateAutoCrafter (öffentlich). `main` enthält 0.1.7 (PR #4 am 2026-12-14 gemergt); 0.2.0 kommt über den Zweig `claude/project-thread-mce5fa`.
 - **Lizenz:** MIT (`LICENSE`, auch in der JAR als `LICENSE_bigcreateautocrafter`).
 
 ## 2. Der Nutzer und wie wir zusammenarbeiten
@@ -49,7 +49,7 @@ Stand: 2026-11-22, Version **0.1.7** (`gradle.properties` → `mod_version`). Di
    - Factory Gauge mit Crushing Wheel ab 0.1.2.
    - Erwartet: Gauge-Fenster zeigt 16/4/1, Meldung über der Hotbar „Gauge craftet auf Bereich 5×5 (21) …“, die Anlage craftet.
    - Alte Gauges einmal öffnen und bestätigen.
-2. **CurseForge:** 0.1.6 hochladen (enthält die Lizenz-Metadaten von 0.1.4). Bei Ablehnung des Logos `logo.png` nehmen.
+2. **CurseForge:** 0.1.6 ist hochgeladen (Nutzer, Stand 2026-12-14). 0.2.0 geht per Tag `v0.2.0` automatisch hoch (`.github/workflows/release.yml`, Secret `CURSEFORGE_TOKEN` ist gesetzt).
 3. **Aus `docs/06-todo.md`:**
    - R6: eigene Servervalidierung der Muster
    - L3: mehr als 9 Itemtypen pro Auftrag
@@ -72,7 +72,7 @@ Stand: 2026-11-22, Version **0.1.7** (`gradle.properties` → `mod_version`). Di
 |---|---|
 | Java / Gradle | JDK 21, Gradle Wrapper 9.2.1 |
 | Build-Plugin | NeoForge ModDevGradle 2.0.148, Parchment 2024.11.17 |
-| NeoForge | 21.1.250 |
+| NeoForge | gebaut gegen 21.1.250, erlaubt ab 21.1.219 (`neo_version_range`, wie Create 6.0.10; CI-Job `oldest-neoforge`) |
 | Create | `com.simibubi.create:create-1.21.1:6.0.10-280:slim` (maven.createmod.net). Byte-identisch mit der Pack-JAR (CurseForge-File 7963363). Erlaubter Bereich in der Mod `[6.0.10,6.1)` |
 | Ponder (enthält Catnip) | `net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1`, `transitive = false` (sonst falsches Flywheel) |
 | Flywheel | 1.0.6 (API compileOnly, Rest runtimeOnly) |
@@ -82,14 +82,14 @@ Stand: 2026-11-22, Version **0.1.7** (`gradle.properties` → `mod_version`). Di
 
 - Mod-ID `bigcreateautocrafter`, Paket `com.blaublue1303.bigcreateautocrafter`.
 - Netzwerkprotokoll `"5"` (`net/BcacNetwork.java`). Bei Änderungen an Payloads erhöhen.
-- Server-Config (`Config.java`): maxRegionWidth/Height 9, maxRegionsPerProfile 8, maxProfilesPerPlayer 16.
+- Server-Config (`Config.java`): maxRegionWidth/Height 9, maxRegionsPerProfile 8, maxProfilesPerPlayer 16, splitOrderWaitSeconds 300. Client-Config (`client/ClientConfig.java`): tagOffsetY 0.
 - `scripts/fetch-dev-jars.sh` lädt Create- und JEI-JARs nach `libs/` (gitignored) zum Dekompilieren (z. B. mit Vineflower). Für den Build wird das nicht gebraucht.
 
 ## 6. Befehle und Tests
 
 - `./gradlew build`: JAR in `build/libs/bigcreateautocrafter-<version>.jar`.
-- `./gradlew runGameTestServer`: **29 GameTests**, headless. Laufen auch in der CI (`.github/workflows/build.yml`: build + GameTests bei jedem Push/PR).
-- Client-Smoke-Test (lokal, nicht in CI, ca. 4 Minuten):
+- `./gradlew runGameTestServer`: **32 GameTests**, headless. Laufen auch in der CI (`.github/workflows/build.yml`: build + GameTests, Job `oldest-neoforge` mit NeoForge 21.1.219, Job `client-smoke-test` mit xvfb).
+- Client-Smoke-Test (lokal und in CI, ca. 4 Minuten):
   `LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientSmokeTest`
   - Fenster 1600×900, GUI-Skalierung 3. Ergebnis in `run-smoketest/bcac-smoketest.txt` (`RESULT PASS`), Screenshots in `run-smoketest/screenshots/`.
   - **Ablauf:**
@@ -115,7 +115,7 @@ Stand: 2026-11-22, Version **0.1.7** (`gradle.properties` → `mod_version`). Di
 | Create-Anbindung | `compat/create/CreateCompat.java`, `ConnectedCrafterGroup.java`, `mixin/ConnectedInputAccessor.java` | verbundene Crafter-Gruppe in Creates Inventar-Reihenfolge lesen |
 | Rezepte | `recipe/GridRecipe.java`, `RegionPlacer.java` (Platzierung, Auto = kleinster passender Bereich), `Placement.java`, `PatternBuilder.java`, `RegionCraftable.java`, `FactoryArrangements.java` (Gauge: Zielbereich, Muster, Rezeptsuche) |
 | Pakete | `order/LargePatternPackaging.java`, `SplitOrderUnpacking.java`, `DeliveryWarnings.java` | große Muster nach Itemtyp verpacken, Start erst bei vollem Raster; Rezept innerhalb eines Auftrags teilen; Meldungen an den Besitzer |
-| Mixins | `mixin/PackageRepackageHelperMixin.java`, `CrafterUnpackingHandlerMixin.java`, `PackagerBlockEntityMixin.java`, `client/StockKeeperRequestScreenMixin.java`, `client/FactoryPanelScreenMixin.java`; Config `bigcreateautocrafter.mixins.json` (`defaultRequire: 1`) |
+| Mixins | `mixin/PackageRepackageHelperMixin.java`, `CrafterUnpackingHandlerMixin.java`, `PackagerBlockEntityMixin.java`, `client/StockKeeperRequestScreenMixin.java`, `client/FactoryPanelScreenMixin.java`; Config `bigcreateautocrafter.mixins.json` (`defaultRequire: 0`, Plugin `mixinplugin/BcacMixinPlugin`: prüft nach dem Laden, ob jede Injektion greift; sonst Funktion aus, siehe `largeOrdersAvailable()`/`gaugeAvailable()`) |
 | JEI | `compat/jei/BcacJeiPlugin.java`, `RegionTransferHandler.java`, `JeiSmokeCheck.java` |
 | Client-UI | `client/ClientSelection.java`, `ProfileSelector.java` (Anhänger + Panel am Stock Keeper über ScreenEvents), `ProfileManagerScreen.java`, `CreateUi.java`, `ClientProfileCache.java`, `CrafterClickHandler.java`, `BcacKeyMappings.java` (Strg-Modifier, Taste fürs Profilfenster, standardmäßig nicht belegt) |
 | Tests | `gametest/*` (7 Klassen + `TestCrafters`, Arena `data/bigcreateautocrafter/structure/empty7.nbt`), `client/smoketest/ClientSmokeTest.java`, `Showcase.java` |
@@ -192,10 +192,10 @@ Stand: 2026-11-22, Version **0.1.7** (`gradle.properties` → `mod_version`). Di
 
 ## 11. Git und GitHub
 
-- **Zweige (Stand 2026-11-22):**
-  - `main`: 0.1.4.
-  - `feature/place-at-output`: 0.1.5/0.1.6 einer anderen Session (vom Nutzer-Konto committet), ohne PR.
-  - `claude/create-mechanical-crafter-mod-48gom2`: baut darauf auf, 0.1.7. PR nach `main` als Draft, Merge erst nach Zustimmung des Nutzers.
+- **Zweige (Stand 2026-12-14):**
+  - `main`: 0.1.7 (PR #4 gemergt) plus Release-Workflow.
+  - `claude/project-thread-mce5fa`: 0.2.0 (Fail-soft-Mixins, NeoForge ab 21.1.219, Wartezeit-Config, Adresse vom Frogport, Client-Config, Client-Test in CI).
+- **Veröffentlichen:** `mod_version` erhöhen, Abschnitt `## [x.y.z]` in `CHANGELOG.md` (wird als CurseForge-Changelog benutzt), Tag `v<Version>` pushen.
 - **Neue Arbeit:**
   1. Zweig von `main` neu aufsetzen, falls der PR des Zweigs schon gemerged ist.
   2. Committen und pushen.

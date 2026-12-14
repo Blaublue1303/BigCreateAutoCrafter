@@ -1,4 +1,4 @@
-# Bedienung, Test im Spiel und Grenzen (Version 0.1.7)
+# Bedienung, Test im Spiel und Grenzen (Version 0.2.0)
 
 | Anhänger am Stock Keeper | Auswahl „Crafter-Anlage“ | Fenster „Crafter-Profile“ |
 |---|---|---|
@@ -50,7 +50,7 @@ Create legt die Crafting-Informationen nur an die Pakete **eines** Packagers. Se
 | Situation | ohne Repackager | mit Repackager |
 |---|---|---|
 | 1 Craft, alle Zutaten aus **einem** Packager | ✅ | ✅ |
-| 1 Craft, Zutaten aus **mehreren** Packagern (z. B. ein Vault pro Item) | ✅ ab 0.1.7 für registrierte Bereiche: Pakete ohne Info warten auf das Paket mit Rezept (bis zu 5 Minuten) | ✅ |
+| 1 Craft, Zutaten aus **mehreren** Packagern (z. B. ein Vault pro Item) | ✅ ab 0.1.7 für registrierte Bereiche: Pakete ohne Info warten auf das Paket mit Rezept (Standard bis zu 5 Minuten, Server-Config `splitOrderWaitSeconds`) | ✅ |
 | **mehrere** Crafts in einem Auftrag | ❌ das Paket enthält Items für mehrere Crafts und wird abgelehnt | ✅ ein Paket pro Craft |
 
 Eine Factory Gauge fordert immer **einen** Craft pro Auftrag an. Ohne Repackager funktioniert sie ab 0.1.7 also auch dann, wenn die Zutaten aus mehreren Lagern kommen.
@@ -62,7 +62,7 @@ Eine Factory Gauge fordert immer **einen** Craft pro Auftrag an. Ohne Repackager
 
 ## So testest du im Spiel
 
-1. Lege `bigcreateautocrafter-0.1.7.jar` auf Client **und** Server in den `mods`-Ordner und entferne die alte JAR. Beide sollten dieselbe Version haben (Netzwerkprotokoll 5, neu in 0.1.5).
+1. Lege `bigcreateautocrafter-0.2.0.jar` auf Client **und** Server in den `mods`-Ordner und entferne die alte JAR. Beide sollten dieselbe Version haben (Netzwerkprotokoll 5, neu in 0.1.5).
 2. Halte Strg und rechtsklicke die 21er-Anlage. Im Chat erscheint die Bestätigung.
 3. **Stock Keeper:**
    1. Öffne den Stock Keeper, klicke den Anhänger links und wähle **Profile verwalten…**.
@@ -79,6 +79,14 @@ Eine Factory Gauge fordert immer **einen** Craft pro Auftrag an. Ohne Repackager
 
 ## Änderungen
 
+- **0.2.0:** Alles aus 0.1.7 (wurde nicht einzeln hochgeladen) plus:
+  - **Adresse automatisch:** Strg + Rechtsklick übernimmt die Paketadresse vom Frogport auf dem Packager vor den Craftern. Ohne Frogport bleibt der Hinweis, die Adresse im Profilfenster zu setzen.
+  - **Wartezeit einstellbar:** Server-Config `splitOrderWaitSeconds` (Standard 300, 0 = nicht warten). Solange ein Paket wartet, entpackt dieser Packager nichts anderes.
+  - **Anhänger verschiebbar:** Client-Config `tagOffsetY` schiebt den Profil-Anhänger am Stock Keeper nach unten.
+  - **Kein Absturz bei Create-Updates:** Alle Mixins sind optional (`BcacMixinPlugin`). Findet eine Injektion ihre Stelle nicht, schalten sich die betroffenen Funktionen ab (JEI-„+“ zeigt einen Hinweis, die Gauge verhält sich wie bei Create), und das Log nennt den Mixin.
+  - **NeoForge ab 21.1.219** (wie Create 6.0.10), vorher 21.1.250. Die CI testet zusätzlich mit 21.1.219.
+  - Client-Smoke-Test läuft jetzt in GitHub Actions. 32 GameTests.
+  - Logo, Link, längere Beschreibung und KI-Hinweis in der Mod-Liste.
 - **0.1.7:** Zutaten aus mehreren Packagern ohne Repackager. Wahrscheinliche Ursache des Mehrspieler-Fehlers „Rezept kommt nach einiger Zeit falsch an“.
   - **Ursache (im Create-Code belegt):** Kommen die Zutaten eines Auftrags aus mehreren Lagern, bekommt nur das Paket des ersten Packagers das Rezept. Creates Entpacker füllt die übrigen Pakete der Reihe nach in die Crafter, also an falsche Stellen. Welcher Packager zuerst dran ist, hängt vom Lagerbestand ab, deshalb tritt es erst „nach einiger Zeit“ auf.
   - **Lösung:** Alle Pakete eines Auftrags tragen dieselbe Auftragsnummer. Die Mod merkt sich das Rezept des ersten Pakets und legt die anderen damit richtig ein. Kommt ein Paket ohne Rezept zuerst an, wartet es im Packager, bis das Rezept da ist (höchstens 5 Minuten). Gilt für registrierte Bereiche; fremde Crafter-Gruppen verhalten sich wie bei Create.
