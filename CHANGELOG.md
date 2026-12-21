@@ -2,6 +2,18 @@
 
 > **AI disclosure:** This mod was made with the help of AI (Claude by Anthropic). Analysis, code and texts were largely written by the AI and are tested and published by Blaublue1303.
 
+## [0.2.1]
+
+Made with the help of AI (Claude by Anthropic).
+
+**Fixes**
+- The "gave up waiting" chat message now shows the wait time from the server config instead of a fixed "5 minutes".
+- A finished wait is cleared as soon as the package with the recipe has been unpacked.
+- Profiles that cannot be decoded (for example written by a newer version) are no longer deleted on the next save; they are kept in the save file unchanged.
+- Server check of recipe patterns sent by clients: patterns longer than the largest region the config allows, or without any item, are left to Create's own handling.
+- The warning-throttle map no longer grows without limit.
+- Clients forget the selected profile when leaving a world; the Factory Gauge address field and the JEI handler no longer assume their objects exist.
+
 ## [0.2.0]
 
 Made with the help of AI (Claude by Anthropic). Contains everything from 0.1.7, which was not uploaded on its own.

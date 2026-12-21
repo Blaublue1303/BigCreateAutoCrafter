@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
+import com.blaublue1303.bigcreateautocrafter.Config;
 import com.blaublue1303.bigcreateautocrafter.compat.create.CreateCompat;
 import com.blaublue1303.bigcreateautocrafter.profile.RegionOwners;
 
@@ -73,13 +74,14 @@ public final class DeliveryWarnings {
             return false;
         }
         LAST.put(key, now);
+        LAST.values().removeIf(t -> now < t || now - t > INTERVAL_TICKS * 10);
         List<RegionOwners.Owned> owners = RegionOwners.of(level, controller);
         String label = owners.isEmpty() ? controller.toShortString() : owners.get(0).label();
         BigCreateAutoCrafter.LOGGER.warn("Crafter group '{}' at {}: {}", label, controller.toShortString(), kind);
         for (RegionOwners.Owned owned : owners) {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(owned.profile().owner());
             if (player != null) {
-                player.sendSystemMessage(Component.translatable(MSG + kind.key, owned.label()).withStyle(kind.colour));
+                player.sendSystemMessage(Component.translatable(MSG + kind.key, owned.label(), Config.splitOrderWaitTicks() / 20).withStyle(kind.colour));
             }
         }
         return true;

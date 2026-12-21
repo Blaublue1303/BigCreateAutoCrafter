@@ -37,6 +37,14 @@ public final class Config {
         return seconds * 20L;
     }
 
+    /** Largest pattern (slot count) the server accepts from a client: the biggest region the config allows. */
+    public static int maxPatternSlots() {
+        if (!SPEC.isLoaded()) {
+            return MAX_REGION_WIDTH.getDefault() * MAX_REGION_HEIGHT.getDefault();
+        }
+        return MAX_REGION_WIDTH.get() * MAX_REGION_HEIGHT.get();
+    }
+
     private Config() {
     }
 }

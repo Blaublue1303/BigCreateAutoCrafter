@@ -126,7 +126,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen {
         List<Component> tooltip = activateCraftingButton.getToolTip();
         tooltip.add(Component.translatable(KEY + "region", region.name()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(KEY + "ingredients", ingredientCount(target.get())).withStyle(ChatFormatting.GRAY));
-        if (craftingActive && addressBox.getValue().isBlank() && !region.address().isEmpty()) {
+        if (craftingActive && addressBox != null && addressBox.getValue().isBlank() && !region.address().isEmpty()) {
             addressBox.setValue(region.address());
         }
     }

@@ -81,6 +81,7 @@ public final class SplitOrderUnpacking {
             boolean unpacked = create.unpack(context);
             if (unpacked && !simulate) {
                 RECIPES.put(key, new Remembered(context, now));
+                WAITING_SINCE.remove(key);
             }
             return unpacked;
         }

@@ -3,6 +3,7 @@ package com.blaublue1303.bigcreateautocrafter.order;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.blaublue1303.bigcreateautocrafter.Config;
 import com.google.common.collect.Lists;
 import com.simibubi.create.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import com.simibubi.create.content.logistics.BigItemStack;
@@ -30,6 +31,14 @@ import net.neoforged.neoforge.items.IItemHandler;
  */
 public final class LargePatternPackaging {
     private LargePatternPackaging() {
+    }
+
+    /**
+     * Server-side check of a pattern that came from a client: not longer than the largest region the config allows,
+     * and not only empty slots. Implausible patterns are left to Create's own handling (which cuts them off at 9 slots).
+     */
+    public static boolean isPlausible(List<BigItemStack> pattern) {
+        return pattern.size() <= Config.maxPatternSlots() && pattern.stream().anyMatch(slot -> !slot.stack.isEmpty());
     }
 
     public static boolean isLarge(List<BigItemStack> pattern) {
@@ -77,7 +86,7 @@ public final class LargePatternPackaging {
             return true;
         }
         List<BigItemStack> pattern = orderContext.getCraftingInformation();
-        return !isLarge(pattern) || allPatternSlotsFilled(pattern, crafter.getInput().getInventories(level, pos));
+        return !isLarge(pattern) || !isPlausible(pattern) || allPatternSlotsFilled(pattern, crafter.getInput().getInventories(level, pos));
     }
 
     public static boolean allPatternSlotsFilled(List<BigItemStack> pattern, List<? extends IItemHandler> inventories) {
