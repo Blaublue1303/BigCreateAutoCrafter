@@ -72,5 +72,9 @@
   "message.bigcreateautocrafter.delivery_gave_up": "\"%s\": no package with the recipe info arrived within %2$s seconds. The items are filled in one after another, as Create does. A Repackager in front of the crafters prevents this.",
   "message.bigcreateautocrafter.delivery_incomplete": "\"%s\": not every crafter of the group can be reached, the package waits. Check the crafter connections; Ctrl + right-click updates the region.",
   "bigcreateautocrafter.configuration.splitOrderWaitSeconds": "Wait for the recipe package (seconds)",
-  "bigcreateautocrafter.configuration.tagOffsetY": "Profile tag: move down (pixels)"
+  "bigcreateautocrafter.configuration.tagOffsetY": "Profile tag: move down (pixels)",
+  "bigcreateautocrafter.configuration.regionCheckSeconds": "Region check interval (seconds)",
+  "bigcreateautocrafter.configuration.warningIntervalSeconds": "Chat warning interval (seconds)",
+  "bigcreateautocrafter.configuration.chatWarnings": "Chat warnings about deliveries",
+  "bigcreateautocrafter.configuration.scrollToSwitch": "Scroll over the tag to switch profile"
 }

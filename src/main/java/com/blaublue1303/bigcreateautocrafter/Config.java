@@ -29,6 +29,20 @@ public final class Config {
                     "one after another, which can put them into the wrong crafters).")
             .defineInRange("splitOrderWaitSeconds", 300, 0, 3600);
 
+    public static final ModConfigSpec.IntValue REGION_CHECK_SECONDS = BUILDER
+            .comment("How often (seconds) a player's stored regions are compared with the real crafters.",
+                    "Higher values save a little server time on servers with many players and regions.")
+            .defineInRange("regionCheckSeconds", 5, 1, 120);
+
+    public static final ModConfigSpec.IntValue WARNING_INTERVAL_SECONDS = BUILDER
+            .comment("Minimum time (seconds) between two chat warnings about the same crafter group and problem.")
+            .defineInRange("warningIntervalSeconds", 60, 5, 3600);
+
+    public static final ModConfigSpec.BooleanValue CHAT_WARNINGS = BUILDER
+            .comment("Tell the owner of a crafter group in chat when a delivery waits or cannot be used.",
+                    "The server log always gets the warning.")
+            .define("chatWarnings", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     /** {@link #SPLIT_ORDER_WAIT_SECONDS} in ticks; the default when the config is not loaded (yet). */
@@ -43,6 +57,18 @@ public final class Config {
             return MAX_REGION_WIDTH.getDefault() * MAX_REGION_HEIGHT.getDefault();
         }
         return MAX_REGION_WIDTH.get() * MAX_REGION_HEIGHT.get();
+    }
+
+    public static int regionCheckTicks() {
+        return 20 * (SPEC.isLoaded() ? REGION_CHECK_SECONDS.get() : REGION_CHECK_SECONDS.getDefault());
+    }
+
+    public static long warningIntervalTicks() {
+        return 20L * (SPEC.isLoaded() ? WARNING_INTERVAL_SECONDS.get() : WARNING_INTERVAL_SECONDS.getDefault());
+    }
+
+    public static boolean chatWarnings() {
+        return SPEC.isLoaded() ? CHAT_WARNINGS.get() : CHAT_WARNINGS.getDefault();
     }
 
     private Config() {

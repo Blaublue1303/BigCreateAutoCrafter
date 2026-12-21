@@ -2,6 +2,15 @@
 
 > **AI disclosure:** This mod was made with the help of AI (Claude by Anthropic). Analysis, code and texts were largely written by the AI and are tested and published by Blaublue1303.
 
+## [0.3.0]
+
+Made with the help of AI (Claude by Anthropic).
+
+**New settings**
+- Server: `regionCheckSeconds` (how often stored regions are compared with the real crafters, default 5, higher saves server time), `warningIntervalSeconds` (time between two chat warnings, default 60) and `chatWarnings` (switch the chat warnings off; the server log keeps them).
+- Client: `scrollToSwitch` (switch the profile by scrolling over the tag; can be turned off if it gets in the way).
+- Includes everything from 0.2.1.
+
 ## [0.2.1]
 
 Made with the help of AI (Claude by Anthropic).

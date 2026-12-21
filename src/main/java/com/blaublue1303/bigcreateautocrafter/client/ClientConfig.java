@@ -11,9 +11,17 @@ public final class ClientConfig {
                     "(0 = next to the search row). Useful when another mod draws something at the same place.")
             .defineInRange("tagOffsetY", 0, 0, 400);
 
+    public static final ModConfigSpec.BooleanValue SCROLL_TO_SWITCH = BUILDER
+            .comment("Switch the selected profile or region by scrolling the mouse wheel over the profile tag.")
+            .define("scrollToSwitch", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private ClientConfig() {
+    }
+
+    static boolean scrollToSwitch() {
+        return !SPEC.isLoaded() || SCROLL_TO_SWITCH.get();
     }
 
     static int tagOffsetY() {
