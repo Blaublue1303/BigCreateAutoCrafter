@@ -23,7 +23,6 @@ import net.minecraft.world.level.Level;
  */
 public final class DeliveryWarnings {
     private static final String MSG = "message." + BigCreateAutoCrafter.MODID + ".";
-    private static final long INTERVAL_TICKS = 20 * 60;
 
     enum Kind {
         /** A package without recipe waits for the package of the same order that carries it. */
@@ -70,14 +69,17 @@ public final class DeliveryWarnings {
         long now = level.getGameTime();
         Key key = new Key(level.dimension(), controller.immutable(), kind);
         Long last = LAST.get(key);
-        if (last != null && now >= last && now - last < INTERVAL_TICKS) {
+        if (last != null && now >= last && now - last < Config.warningIntervalTicks()) {
             return false;
         }
         LAST.put(key, now);
-        LAST.values().removeIf(t -> now < t || now - t > INTERVAL_TICKS * 10);
+        LAST.values().removeIf(t -> now < t || now - t > Config.warningIntervalTicks() * 10);
         List<RegionOwners.Owned> owners = RegionOwners.of(level, controller);
         String label = owners.isEmpty() ? controller.toShortString() : owners.get(0).label();
         BigCreateAutoCrafter.LOGGER.warn("Crafter group '{}' at {}: {}", label, controller.toShortString(), kind);
+        if (!Config.chatWarnings()) {
+            return true;
+        }
         for (RegionOwners.Owned owned : owners) {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(owned.profile().owner());
             if (player != null) {

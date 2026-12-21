@@ -154,7 +154,7 @@ public final class ProfileSelector {
             }
             return;
         }
-        if (!contains(bounds, event.getMouseX(), event.getMouseY()) || event.getScrollDeltaY() == 0) {
+        if (!ClientConfig.scrollToSwitch() || !contains(bounds, event.getMouseX(), event.getMouseY()) || event.getScrollDeltaY() == 0) {
             return;
         }
         List<ClientSelection.Option> options = ClientSelection.options(mc.level.dimension());

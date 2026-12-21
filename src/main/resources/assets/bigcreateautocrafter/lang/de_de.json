@@ -72,5 +72,9 @@
   "message.bigcreateautocrafter.delivery_gave_up": "„%s“: Nach %2$s Sekunden kam kein Paket mit Rezept-Info. Die Items werden wie bei Create der Reihe nach eingefüllt. Ein Repackager vor der Anlage verhindert das.",
   "message.bigcreateautocrafter.delivery_incomplete": "„%s“: Nicht alle Crafter der Gruppe sind erreichbar, das Paket wartet. Prüfe die Verbindungen der Crafter; Strg + Rechtsklick gleicht den Bereich neu ab.",
   "bigcreateautocrafter.configuration.splitOrderWaitSeconds": "Auf das Paket mit Rezept warten (Sekunden)",
-  "bigcreateautocrafter.configuration.tagOffsetY": "Profil-Anhänger: nach unten verschieben (Pixel)"
+  "bigcreateautocrafter.configuration.tagOffsetY": "Profil-Anhänger: nach unten verschieben (Pixel)",
+  "bigcreateautocrafter.configuration.regionCheckSeconds": "Bereichsprüfung alle … Sekunden",
+  "bigcreateautocrafter.configuration.warningIntervalSeconds": "Abstand der Chat-Warnungen (Sekunden)",
+  "bigcreateautocrafter.configuration.chatWarnings": "Chat-Warnungen zu Lieferungen",
+  "bigcreateautocrafter.configuration.scrollToSwitch": "Mit dem Mausrad über dem Anhänger wechseln"
 }

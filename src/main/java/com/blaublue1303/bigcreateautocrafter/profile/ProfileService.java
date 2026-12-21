@@ -35,7 +35,6 @@ public final class ProfileService {
     static final String MSG = "message." + BigCreateAutoCrafter.MODID + ".";
     /** How long a profile click cancels the vanilla use of the clicked block (the use packet follows right after). */
     private static final int SUPPRESS_USE_TICKS = 20;
-    private static final int REFRESH_INTERVAL_TICKS = 100;
 
     private record SuppressedUse(BlockPos pos, long untilGameTime) {
     }
@@ -156,7 +155,7 @@ public final class ProfileService {
 
     /** Every 5 seconds the owner's regions are compared with the real crafters (only where the chunks are loaded). */
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % REFRESH_INTERVAL_TICKS == 0) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % Config.regionCheckTicks() == 0) {
             if (refresh(player, null) > 0) {
                 player.displayClientMessage(Component.translatable(MSG + "regions_updated").withStyle(ChatFormatting.GREEN), true);
             }
