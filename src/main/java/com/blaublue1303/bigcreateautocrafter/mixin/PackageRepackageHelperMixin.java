@@ -26,7 +26,7 @@ public abstract class PackageRepackageHelperMixin {
     private boolean bcac$packLargePattern(List<BigItemStack> packages, Object createPackage, Operation<Boolean> original,
                                           @Local CraftingEntry craftingEntry, @Local(argsOnly = true) RandomSource random) {
         List<BigItemStack> pattern = craftingEntry.pattern().stacks();
-        if (!LargePatternPackaging.isLarge(pattern)) {
+        if (!LargePatternPackaging.isLarge(pattern) || !LargePatternPackaging.isPlausible(pattern)) {
             return original.call(packages, createPackage);
         }
         return packages.addAll(LargePatternPackaging.packagesFor(pattern, ((BigItemStack) createPackage).count, random));

@@ -1,5 +1,6 @@
 package com.blaublue1303.bigcreateautocrafter.profile;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
@@ -26,6 +28,8 @@ public class ProfileManager extends SavedData {
             new SavedData.Factory<>(ProfileManager::new, ProfileManager::load, null);
 
     private final Map<UUID, CrafterProfile> profiles = new LinkedHashMap<>();
+    /** Entries that could not be decoded (e.g. written by a newer version): kept and written back unchanged. */
+    private final List<Tag> undecodable = new ArrayList<>();
 
     public static ProfileManager get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
@@ -61,14 +65,22 @@ public class ProfileManager extends SavedData {
         tag.put(PROFILES_KEY, CrafterProfile.CODEC.listOf()
                 .encodeStart(NbtOps.INSTANCE, List.copyOf(profiles.values()))
                 .getOrThrow());
+        if (!undecodable.isEmpty()) {
+            ListTag kept = tag.getList(PROFILES_KEY, Tag.TAG_COMPOUND);
+            kept.addAll(undecodable.stream().map(Tag::copy).toList());
+            tag.put(PROFILES_KEY, kept);
+        }
         return tag;
     }
 
-    private static ProfileManager load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static ProfileManager load(CompoundTag tag, HolderLookup.Provider registries) {
         ProfileManager manager = new ProfileManager();
         for (Tag entry : tag.getList(PROFILES_KEY, Tag.TAG_COMPOUND)) {
             CrafterProfile.CODEC.parse(NbtOps.INSTANCE, entry)
-                    .resultOrPartial(error -> BigCreateAutoCrafter.LOGGER.error("Skipping invalid crafter profile: {}", error))
+                    .resultOrPartial(error -> {
+                        BigCreateAutoCrafter.LOGGER.error("Skipping invalid crafter profile (kept in the save file): {}", error);
+                        manager.undecodable.add(entry.copy());
+                    })
                     .ifPresent(profile -> manager.profiles.put(profile.id(), profile));
         }
         return manager;

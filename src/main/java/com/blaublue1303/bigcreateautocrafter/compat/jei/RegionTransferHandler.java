@@ -114,7 +114,10 @@ public class RegionTransferHandler implements IRecipeTransferHandler<StockKeeper
             return tooltip(Component.translatable(KEY + "no_region", option.profile().name()));
         }
 
-        InventorySummary stock = ((StockTickerBlockEntity) menu.contentHolder).getLastClientsideStockSnapshotAsSummary();
+        if (!(menu.contentHolder instanceof StockTickerBlockEntity ticker)) {
+            return helper.createInternalError();
+        }
+        InventorySummary stock = ticker.getLastClientsideStockSnapshotAsSummary();
         if (stock == null) {
             return helper.createInternalError();
         }
