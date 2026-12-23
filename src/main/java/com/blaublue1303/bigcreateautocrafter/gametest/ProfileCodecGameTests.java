@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -47,6 +48,14 @@ public class ProfileCodecGameTests {
         CrafterProfile.STREAM_CODEC.encode(buf, profile);
         CrafterProfile fromNetwork = CrafterProfile.STREAM_CODEC.decode(buf);
         helper.assertTrue(profile.equals(fromNetwork), "Network round trip changed the profile: " + fromNetwork);
+
+        CrafterProfile shared = profile.withShared(true);
+        Tag sharedNbt = CrafterProfile.CODEC.encodeStart(NbtOps.INSTANCE, shared).getOrThrow();
+        helper.assertTrue(shared.equals(CrafterProfile.CODEC.parse(NbtOps.INSTANCE, sharedNbt).getOrThrow()), "Sharing lost in NBT");
+        CrafterProfile.STREAM_CODEC.encode(buf, shared);
+        helper.assertTrue(shared.equals(CrafterProfile.STREAM_CODEC.decode(buf)), "Sharing lost on the network");
+        ((CompoundTag) sharedNbt).remove("shared"); // a save from before 0.4.0
+        helper.assertTrue(profile.equals(CrafterProfile.CODEC.parse(NbtOps.INSTANCE, sharedNbt).getOrThrow()), "Old saves must load as private");
 
         CrafterRegion big = profile.regions().get(0);
         helper.assertTrue(big.width() == 5 && big.height() == 5 && big.crafterCount() == 21,

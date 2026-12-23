@@ -2,6 +2,24 @@
 
 > **AI disclosure:** This mod was made with the help of AI (Claude by Anthropic). Analysis, code and texts were largely written by the AI and are tested and published by Blaublue1303.
 
+## [0.4.0]
+
+Made with the help of AI (Claude by Anthropic). Client and server both need 0.4.0. Profiles from older versions are kept.
+
+**New**
+- **Shared profiles:** click a profile's icon in the profile menu (or use `/bcac share`) and every player on the server can craft on its regions, in the Stock Keeper and with Factory Gauges. Only the owner can change it. Server setting `allowSharing`.
+- **See your setups in the world:** hold Ctrl and look at a Mechanical Crafter. The whole connected group is outlined and its profile, region and address are shown. Green = yours, blue = shared by someone else, yellow = not registered yet. Client setting `highlightRegions`.
+- **Find a region again:** right-click a card in the profile menu. The menu closes, the crafters are outlined for 15 seconds and you see how far away they are.
+- **"All profiles · Auto"** at the Stock Keeper: uses the smallest fitting region of all your profiles, so you no longer have to switch.
+- **Equal setups take turns:** with an automatic choice, equally big regions that each have an address get orders alternately. Client setting `alternateRegions`.
+- **Regions can be renamed:** click the name in the profile menu. An empty name goes back to the size.
+- The menu tooltip shows the shape of a region and the crafter where the result comes out (gold).
+- **`/bcac check`** names the usual reasons why a setup does not craft: no rotation, arrows without one common exit, items left in the crafters, no address, crafters gone. Ctrl + right-click on a registered group shows the same.
+- The choice at the Stock Keeper is remembered per world and server.
+
+**Fixes**
+- Two recipes for different regions could end up in one order. An order has only one address, so one of them arrived at the wrong crafters. All recipes of an order now use the same region; if a recipe does not fit there, the "+" tells you to send the order first.
+
 ## [0.3.0]
 
 Made with the help of AI (Claude by Anthropic).

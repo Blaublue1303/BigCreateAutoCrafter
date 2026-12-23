@@ -27,6 +27,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -36,7 +38,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * "Crafter profiles" menu in the look of Create's Stock Keeper category editor: one paper card per profile with its
  * regions tied below it. Click a name or an address to edit it (Enter or a click elsewhere saves, Esc cancels); the "×"
- * deletes a profile or removes a region after a second click. Edits go to the server, which answers with the updated
+ * deletes a profile or removes a region after a second click. Clicking a profile's icon shares it with all players;
+ * right-clicking a card outlines its crafters in the world. Profiles shared by others are listed read-only. Edits go to the server, which answers with the updated
  * profile list; the list is rebuilt from it unless a text is being edited.
  */
 public class ProfileManagerScreen extends AbstractSimiScreen {
@@ -49,7 +52,11 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
     private static final int CARD_WIDTH = 171;
     private static final int FIRST_CARD_Y = 7;
     private static final int TEXT_COLOR_FOOTER = 0x5A5A5A;
+    /** Longer region names are cut on the card so that the address keeps its place. */
+    private static final int MAX_REGION_NAME_WIDTH = 70;
     private static final ItemStack CRAFTER = AllBlocks.MECHANICAL_CRAFTER.asStack();
+    /** Icon of a profile that all players can use. */
+    private static final ItemStack STOCK_LINK = AllBlocks.STOCK_LINK.asStack();
 
     @Nullable
     private final Screen parent;
@@ -62,6 +69,7 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
     /** Text being edited: which entry and field, and the box drawn over it. */
     @Nullable
     private Entry editing;
+    private Part editingPart = Part.NONE;
     @Nullable
     private EditBox editBox;
     /** Entry whose "×" was clicked once; a second click within {@link #CONFIRM_MILLIS} acts. */
@@ -90,7 +98,7 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
         }
     }
 
-    private enum Part { NAME, ADDRESS, CROSS, NONE }
+    private enum Part { ICON, NAME, ADDRESS, CROSS, NONE }
 
     public ProfileManagerScreen(@Nullable Screen parent) {
         super(Component.translatable(KEY + "title"));
@@ -185,9 +193,18 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
         return listTop() + FIRST_CARD_Y + index * CreateUi.PANEL_ROW - Math.round(scroll.getValue(partialTicks));
     }
 
+    private String regionName(Entry entry) {
+        return CreateUi.fit(font, Objects.requireNonNull(entry.region()).name(), MAX_REGION_NAME_WIDTH);
+    }
+
+    /** Whether the card belongs to another player who shares it: it can be used and shown, but not changed. */
+    private boolean isForeign(Entry entry) {
+        return minecraft.player != null && !entry.profile().owner().equals(minecraft.player.getUUID());
+    }
+
     /** Left edge of a region's address field. */
     private int addressX(Entry entry) {
-        return cardX(entry) + 14 + font.width(Objects.requireNonNull(entry.region()).name()) + 7;
+        return cardX(entry) + 14 + font.width(regionName(entry)) + 7;
     }
 
     /** Index of the card under the mouse, or -1. */
@@ -208,13 +225,16 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
     private Part partAt(int index, double mouseX, double mouseY) {
         Entry entry = entries.get(index);
         int x = cardX(entry);
+        if (isForeign(entry)) {
+            return Part.NONE;
+        }
         if (CreateUi.overCross(x, cardY(index, 0), cardWidth(entry), mouseX, mouseY)) {
             return Part.CROSS;
         }
         if (!entry.isRegion()) {
-            return mouseX >= x + CreateUi.CARD_TEXT_X - 2 ? Part.NAME : Part.NONE;
+            return mouseX >= x + CreateUi.CARD_TEXT_X - 2 ? Part.NAME : mouseX >= x + CreateUi.CARD_ICON_X - 1 ? Part.ICON : Part.NONE;
         }
-        return mouseX >= addressX(entry) - 2 ? Part.ADDRESS : Part.NONE;
+        return mouseX >= addressX(entry) - 4 ? Part.ADDRESS : mouseX >= x + 12 ? Part.NAME : Part.NONE;
     }
 
     // ---- rendering ----
@@ -259,13 +279,13 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
     private void renderCard(GuiGraphics graphics, Entry entry, int y) {
         int x = cardX(entry);
         int width = cardWidth(entry);
-        CreateUi.card(graphics, x, y, width, true);
+        CreateUi.card(graphics, x, y, width, !isForeign(entry));
         if (entry.sameAs(armed)) {
             CreateUi.armedCross(graphics, x, y, width);
         }
         boolean editingThis = entry.sameAs(editing);
         if (!entry.isRegion()) {
-            graphics.renderItem(CRAFTER, x + CreateUi.CARD_ICON_X, y + 1);
+            graphics.renderItem(entry.profile().shared() ? STOCK_LINK : CRAFTER, x + CreateUi.CARD_ICON_X, y + 1);
             if (!editingThis) {
                 String name = CreateUi.fit(font, entry.profile().name(), width - CreateUi.CARD_TEXT_X - CreateUi.CARD_CROSS_WIDTH - 2);
                 graphics.drawString(font, name, x + CreateUi.CARD_TEXT_X, y + 5, CreateUi.TEXT_CARD, false);
@@ -273,14 +293,17 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
             return;
         }
         CrafterRegion region = Objects.requireNonNull(entry.region());
-        graphics.drawString(font, region.name(), x + 14, y + 5, CreateUi.TEXT_CARD, false);
+        if (editingThis && editingPart == Part.NAME) {
+            return; // the name field takes the whole card while it is edited
+        }
+        graphics.drawString(font, regionName(entry), x + 14, y + 5, CreateUi.TEXT_CARD, false);
         // the address sits in a slightly darker paper inset, like a field to write in
         int fieldX = addressX(entry);
         int fieldEnd = x + width - CreateUi.CARD_CROSS_WIDTH + 3;
         graphics.fill(fieldX - 3, y + 3, fieldEnd, y + CreateUi.CARD_HEIGHT - 3, 0xFFEDD8BB);
         if (!editingThis) {
             boolean empty = region.address().isEmpty();
-            String text = empty ? Component.translatable(KEY + "address_hint").getString() : region.address();
+            String text = !empty ? region.address() : isForeign(entry) ? "" : Component.translatable(KEY + "address_hint").getString();
             graphics.drawString(font, CreateUi.fit(font, text, fieldEnd - fieldX - 2), fieldX, y + 5,
                     empty ? CreateUi.TEXT_MUTED : CreateUi.TEXT_DARK, false);
         }
@@ -336,10 +359,21 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
         List<Component> lines = new ArrayList<>();
         CrafterRegion region = entry.region();
         switch (part) {
+            case ICON -> {
+                boolean shared = entry.profile().shared();
+                lines.add(CreateUi.header(Component.translatable(KEY + (shared ? "shared" : "private"))));
+                lines.add(Component.translatable(KEY + (shared ? "shared_info" : "private_info")).withStyle(ChatFormatting.GRAY));
+                lines.add(CreateUi.controls(Component.translatable(KEY + (shared ? "click_to_unshare" : "click_to_share"))));
+            }
             case NAME -> {
-                lines.add(CreateUi.header(Component.translatable(KEY + "name")));
-                lines.add(Component.literal(entry.profile().name()).withStyle(ChatFormatting.WHITE));
+                if (region != null) {
+                    addRegionLines(lines, region);
+                } else {
+                    lines.add(CreateUi.header(Component.translatable(KEY + "name")));
+                    lines.add(Component.literal(entry.profile().name()).withStyle(ChatFormatting.WHITE));
+                }
                 lines.add(CreateUi.controls(Component.translatable(KEY + "click_to_edit")));
+                lines.add(CreateUi.controls(Component.translatable(KEY + "right_click_to_show")));
             }
             case ADDRESS -> {
                 lines.add(CreateUi.header(Component.translatable(KEY + "address")));
@@ -360,12 +394,25 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
             }
             case NONE -> {
                 if (region != null) {
-                    lines.add(CreateUi.header(Component.translatable(KEY + "region", region.name())));
-                    lines.add(Component.translatable(KEY + "region_crafters", region.crafterCount()).withStyle(ChatFormatting.GRAY));
+                    addRegionLines(lines, region);
+                }
+                if (isForeign(entry)) {
+                    PlayerInfo owner = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(entry.profile().owner());
+                    lines.add((owner == null ? Component.translatable(KEY + "shared_by_other")
+                            : Component.translatable(KEY + "shared_by", owner.getProfile().getName())).withStyle(ChatFormatting.GRAY));
+                    lines.add(CreateUi.controls(Component.translatable(KEY + "right_click_to_show")));
                 }
             }
         }
         return lines;
+    }
+
+    private static void addRegionLines(List<Component> lines, CrafterRegion region) {
+        lines.add(CreateUi.header(Component.translatable(KEY + "region", region.name())));
+        lines.add(Component.translatable(KEY + "region_crafters", region.crafterCount()).withStyle(ChatFormatting.GRAY));
+        if (region.height() <= 12) {
+            lines.addAll(CreateUi.layoutLines(region));
+        }
     }
 
     // ---- input ----
@@ -377,6 +424,11 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
                 return editBox.mouseClicked(mouseX, mouseY, button);
             }
             stopEditing(true);
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && cardAt(mouseX, mouseY) >= 0) {
+            CreateUi.click();
+            showInWorld(entries.get(cardAt(mouseX, mouseY)));
+            return true;
         }
         int index = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? cardAt(mouseX, mouseY) : -1;
         if (index >= 0) {
@@ -397,9 +449,14 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
                     }
                     return true;
                 }
+                case ICON -> {
+                    CreateUi.click();
+                    toggleShared(entry);
+                    return true;
+                }
                 case NAME, ADDRESS -> {
                     CreateUi.click();
-                    startEditing(index);
+                    startEditing(index, partAt(index, mouseX, mouseY));
                     return true;
                 }
                 case NONE -> {
@@ -434,23 +491,42 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
         return true;
     }
 
-    private void startEditing(int index) {
+    private void toggleShared(Entry entry) {
+        send(entry.profile(), Action.SET_SHARED, -1, Boolean.toString(!entry.profile().shared()));
+    }
+
+    /** Closes all menus and outlines the card's crafters; tells how far away they are. */
+    private void showInWorld(Entry entry) {
+        List<CrafterRegion> regions = entry.isRegion() ? List.of(Objects.requireNonNull(entry.region())) : entry.profile().regions();
+        RegionHighlighter.show(regions);
+        if (minecraft.player == null) {
+            return;
+        }
+        BlockPos pos = regions.get(0).controller();
+        int distance = (int) Math.sqrt(pos.distToCenterSqr(minecraft.player.position()));
+        minecraft.player.closeContainer();
+        minecraft.player.displayClientMessage(Component.translatable(KEY + "shown_in_world", regions.get(0).name(), distance, pos.toShortString()), true);
+    }
+
+    private void startEditing(int index, Part part) {
         stopEditing(true);
         Entry entry = entries.get(index);
         int y = cardY(index, 0) + 5;
-        boolean region = entry.isRegion();
-        int x = region ? addressX(entry) : cardX(entry) + CreateUi.CARD_TEXT_X;
+        boolean region = part == Part.ADDRESS;
+        int x = region ? addressX(entry) : cardX(entry) + (entry.isRegion() ? 14 : CreateUi.CARD_TEXT_X);
         int width = cardX(entry) + cardWidth(entry) - CreateUi.CARD_CROSS_WIDTH + 2 - x;
         EditBox box = new EditBox(new NoShadowFontWrapper(font), x, y, width, 10,
                 Component.translatable(KEY + (region ? "address" : "name")));
         box.setBordered(false);
         box.setTextColor(region ? CreateUi.TEXT_DARK : CreateUi.TEXT_CARD);
         box.setMaxLength(region ? CrafterRegion.MAX_ADDRESS_LENGTH : CrafterProfile.MAX_NAME_LENGTH);
-        box.setValue(region ? Objects.requireNonNull(entry.region()).address() : entry.profile().name());
+        box.setValue(region ? Objects.requireNonNull(entry.region()).address()
+                : entry.isRegion() ? Objects.requireNonNull(entry.region()).name() : entry.profile().name());
         box.moveCursorToEnd(false);
         box.setHighlightPos(0);
         box.setFocused(true);
         editing = entry;
+        editingPart = part;
         editBox = box;
         armed = null;
         addRenderableWidget(box);
@@ -472,7 +548,11 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
             return;
         }
         String value = box.getValue().trim();
-        if (entry.isRegion()) {
+        if (entry.isRegion() && editingPart == Part.NAME) {
+            if (!value.equals(Objects.requireNonNull(entry.region()).name())) {
+                send(entry.profile(), Action.RENAME_REGION, entry.regionIndex(), value);
+            }
+        } else if (entry.isRegion()) {
             if (!value.equals(Objects.requireNonNull(entry.region()).address())) {
                 send(entry.profile(), Action.SET_ADDRESS, entry.regionIndex(), value);
             }
@@ -506,7 +586,21 @@ public class ProfileManagerScreen extends AbstractSimiScreen {
 
     /** Edits the name (profile card) or address (region card) of card {@code index} like clicking it, typing and pressing Enter. */
     public void editCardForTest(int index, String text) {
-        startEditing(index);
+        edit(index, entries.get(index).isRegion() ? Part.ADDRESS : Part.NAME, text);
+    }
+
+    /** Renames the region of card {@code index}. */
+    public void renameRegionForTest(int index, String text) {
+        edit(index, Part.NAME, text);
+    }
+
+    /** Clicks the icon of profile card {@code index}. */
+    public void toggleSharedForTest(int index) {
+        toggleShared(entries.get(index));
+    }
+
+    private void edit(int index, Part part, String text) {
+        startEditing(index, part);
         Objects.requireNonNull(editBox).setValue(text);
         keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
     }

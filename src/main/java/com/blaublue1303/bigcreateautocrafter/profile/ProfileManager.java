@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
+import com.blaublue1303.bigcreateautocrafter.Config;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -46,6 +47,15 @@ public class ProfileManager extends SavedData {
 
     public List<CrafterProfile> byOwner(UUID owner) {
         return profiles.values().stream().filter(p -> p.owner().equals(owner)).toList();
+    }
+
+    /** What a player can craft with: their own profiles first, then the ones other players share. */
+    public List<CrafterProfile> visibleTo(UUID player) {
+        List<CrafterProfile> visible = new ArrayList<>(byOwner(player));
+        if (Config.allowSharing()) {
+            profiles.values().stream().filter(p -> p.shared() && !p.owner().equals(player)).forEach(visible::add);
+        }
+        return visible;
     }
 
     /** Adds or replaces the profile with the same id. */

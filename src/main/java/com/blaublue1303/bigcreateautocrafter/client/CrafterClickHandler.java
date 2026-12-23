@@ -21,7 +21,7 @@ public final class CrafterClickHandler {
     }
 
     /** Checks the physical key, so it also works when the key is shared with another binding (Ctrl = sprint). */
-    private static boolean isModifierHeld() {
+    static boolean isModifierHeld() {
         Minecraft mc = Minecraft.getInstance();
         KeyMapping mapping = BcacKeyMappings.PROFILE_MODIFIER;
         if (mc.screen != null || mapping.isUnbound()) {

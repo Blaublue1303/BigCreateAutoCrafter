@@ -46,6 +46,8 @@ public final class ProfileSelector {
     private static final float PANEL_Z = 350;
 
     private static final ItemStack CRAFTER = AllBlocks.MECHANICAL_CRAFTER.asStack();
+    /** Marks profiles that are shared with all players. */
+    private static final ItemStack STOCK_LINK = AllBlocks.STOCK_LINK.asStack();
     private static final ItemStack CRAFTING_TABLE = new ItemStack(Items.CRAFTING_TABLE);
     private static final ItemStack WRENCH = AllItems.WRENCH.asStack();
 
@@ -233,7 +235,7 @@ public final class ProfileSelector {
         int y = bounds.getY();
         int width = bounds.getWidth();
         CreateUi.card(graphics, x, y, width, false, false, hovered);
-        graphics.renderItem(current.isStandard() ? CRAFTING_TABLE : CRAFTER, x + CreateUi.CARD_ICON_X, y + 1);
+        graphics.renderItem(current.isStandard() ? CRAFTING_TABLE : isShared(current) ? STOCK_LINK : CRAFTER, x + CreateUi.CARD_ICON_X, y + 1);
         int textWidth = width - CreateUi.CARD_TEXT_X - 13;
         if (textWidth >= 12) {
             graphics.drawString(font, CreateUi.fit(font, text, textWidth), x + CreateUi.CARD_TEXT_X, y + 5, CreateUi.TEXT_DARK, false);
@@ -245,6 +247,9 @@ public final class ProfileSelector {
     private static String tagText(ClientSelection.Option option) {
         if (option.isStandard()) {
             return Component.translatable(KEY + "button_standard").getString();
+        }
+        if (option.all()) {
+            return option.label().getString();
         }
         if (option.regionIndex() < 0) {
             return option.profile().name();
@@ -258,6 +263,8 @@ public final class ProfileSelector {
         lines.add(option.label().copy().withStyle(ChatFormatting.WHITE));
         if (option.isStandard()) {
             lines.add(Component.translatable(KEY + "standard_hint").withStyle(ChatFormatting.GRAY));
+        } else if (option.all()) {
+            lines.add(Component.translatable(KEY + "all_hint").withStyle(ChatFormatting.GRAY));
         } else if (option.regionIndex() < 0) {
             lines.add(Component.translatable(KEY + "auto_hint").withStyle(ChatFormatting.GRAY));
             for (CrafterRegion region : option.profile().regions()) {
@@ -335,7 +342,7 @@ public final class ProfileSelector {
                 continue;
             }
             if (option.regionIndex() < 0) {
-                graphics.renderItem(option.isStandard() ? CRAFTING_TABLE : CRAFTER, row.x() + CreateUi.CARD_ICON_X, row.y() + 1);
+                graphics.renderItem(option.isStandard() ? CRAFTING_TABLE : isShared(option) ? STOCK_LINK : CRAFTER, row.x() + CreateUi.CARD_ICON_X, row.y() + 1);
             }
             int textX = textX(option);
             String text = CreateUi.fit(font, cardText(option), row.width() - textX - 6);
@@ -352,6 +359,11 @@ public final class ProfileSelector {
 
     private static int cardIndent(ClientSelection.Option option) {
         return option.regionIndex() >= 0 ? CreateUi.CHILD_INDENT : 0;
+    }
+
+    /** A profile that is used by more than one player. */
+    private static boolean isShared(ClientSelection.Option option) {
+        return option.profile() != null && option.profile().shared();
     }
 
     /** Region cards have no icon; their text starts right after the notch. */

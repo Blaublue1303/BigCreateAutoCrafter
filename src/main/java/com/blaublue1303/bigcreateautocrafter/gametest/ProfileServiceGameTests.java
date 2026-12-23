@@ -7,15 +7,22 @@ import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
 import com.blaublue1303.bigcreateautocrafter.compat.create.ConnectedCrafterGroup;
 import com.blaublue1303.bigcreateautocrafter.net.EditProfilePayload;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterProfile;
+import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
 import com.blaublue1303.bigcreateautocrafter.profile.ProfileManager;
 import com.blaublue1303.bigcreateautocrafter.profile.ProfileService;
+import com.blaublue1303.bigcreateautocrafter.profile.RegionCheck;
 import com.mojang.authlib.GameProfile;
+import com.simibubi.create.content.kinetics.crafter.CrafterHelper;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -67,6 +74,68 @@ public class ProfileServiceGameTests {
             manager.byOwner(player.getUUID()).forEach(p -> manager.remove(p.id()));
         }
         helper.succeed();
+    }
+
+    /** Sharing: visible to and usable by others, but only the owner may change the profile. */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void sharedProfilesAreVisibleButNotEditable(GameTestHelper helper) {
+        ConnectedCrafterGroup small = TestCrafters.build(helper, Direction.NORTH, TestCrafters.positionsXY(ProfileCodecGameTests.LAYOUT_3X3, 5));
+        ServerPlayer owner = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "bcac-sharer"));
+        ServerPlayer friend = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "bcac-friend"));
+        owner.moveTo(Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 3, 1))));
+        ProfileManager manager = ProfileManager.get(owner.server);
+        try {
+            ProfileService.handleCrafterClick(owner, small.controller(), false);
+            UUID id = manager.byOwner(owner.getUUID()).get(0).id();
+            helper.assertTrue(manager.visibleTo(friend.getUUID()).stream().noneMatch(p -> p.id().equals(id)), "A private profile must stay private");
+
+            ProfileService.handleEdit(friend, new EditProfilePayload(id, EditProfilePayload.Action.SET_SHARED, -1, "true"));
+            helper.assertTrue(!manager.byId(id).orElseThrow().shared(), "Only the owner may share a profile");
+            ProfileService.handleEdit(owner, new EditProfilePayload(id, EditProfilePayload.Action.SET_SHARED, -1, "true"));
+            helper.assertTrue(manager.visibleTo(friend.getUUID()).stream().anyMatch(p -> p.id().equals(id)), "A shared profile must be visible to others");
+            helper.assertTrue(manager.visibleTo(owner.getUUID()).stream().filter(p -> p.id().equals(id)).count() == 1, "The owner must see it once");
+
+            ProfileService.handleEdit(owner, new EditProfilePayload(id, EditProfilePayload.Action.RENAME_REGION, 0, " Kleinteile "));
+            ProfileService.handleEdit(friend, new EditProfilePayload(id, EditProfilePayload.Action.RENAME_REGION, 0, "Fremd"));
+            CrafterProfile profile = manager.byId(id).orElseThrow();
+            helper.assertTrue(profile.shared() && profile.regions().get(0).name().equals("Kleinteile"), "Wrong region name or sharing lost: " + profile);
+            ProfileService.handleEdit(owner, new EditProfilePayload(id, EditProfilePayload.Action.RENAME_REGION, 0, ""));
+            helper.assertTrue(manager.byId(id).orElseThrow().regions().get(0).name().equals("3×3"), "A blank name must go back to the size label");
+
+            ProfileService.handleEdit(owner, new EditProfilePayload(id, EditProfilePayload.Action.SET_SHARED, -1, "false"));
+            helper.assertTrue(manager.visibleTo(friend.getUUID()).stream().noneMatch(p -> p.id().equals(id)), "Unsharing must hide it again");
+        } finally {
+            manager.byOwner(owner.getUUID()).forEach(p -> manager.remove(p.id()));
+        }
+        helper.succeed();
+    }
+
+    /** /bcac check: names standing crafters, left-over items and a missing address, and a group that is gone. */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void checkFindsProblems(GameTestHelper helper) {
+        ConnectedCrafterGroup small = TestCrafters.build(helper, Direction.NORTH, TestCrafters.positionsXY(ProfileCodecGameTests.LAYOUT_3X3, 5));
+        CrafterRegion region = new CrafterRegion("3×3", small.controller(), Direction.NORTH, ProfileCodecGameTests.LAYOUT_3X3, "");
+        List<String> keys = problemKeys(helper, region);
+        helper.assertTrue(keys.contains("no_rotation") && keys.contains("no_address") && !keys.contains("items") && !keys.contains("gone"),
+                "Unexpected problems of an idle group: " + keys);
+
+        CrafterHelper.getCrafter(helper.getLevel(), small.members().get(4)).getInventory().setStackInSlot(0, new ItemStack(Items.STONE));
+        keys = problemKeys(helper, region.withAddress("a"));
+        helper.assertTrue(keys.contains("items") && !keys.contains("no_address"), "Left-over item not reported: " + keys);
+
+        for (BlockPos member : small.members()) {
+            helper.getLevel().setBlock(member, Blocks.AIR.defaultBlockState(), 3);
+        }
+        keys = problemKeys(helper, region);
+        helper.assertTrue(keys.equals(List.of("gone")), "A removed group must be reported as gone: " + keys);
+        helper.succeed();
+    }
+
+    private static List<String> problemKeys(GameTestHelper helper, CrafterRegion region) {
+        return RegionCheck.problems(helper.getLevel(), region).stream()
+                .map(line -> ((TranslatableContents) line.getContents()).getKey())
+                .map(key -> key.substring(key.lastIndexOf('.') + 1))
+                .toList();
     }
 
     /** Edits from the profile menu (EditProfilePayload) as the server handles them, including the ownership check. */

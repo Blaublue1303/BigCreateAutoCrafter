@@ -1,7 +1,10 @@
 package com.blaublue1303.bigcreateautocrafter.gametest;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -189,6 +192,30 @@ public class RegionGameTests {
 
         CrafterProfile onlyBig = new CrafterProfile(UUID.randomUUID(), "x", Level.OVERWORLD, UUID.randomUUID(), List.of(profile.regions().get(0)));
         helper.assertTrue(RegionPlacer.place(chest, onlyBig, -1).isPresent(), "Chest must also fit into the 21 region");
+        helper.succeed();
+    }
+
+    /** Automatic choice over several regions: smallest first, equal ones with an address take turns. */
+    @GameTest(template = TestCrafters.ARENA)
+    public static void equalRegionsTakeTurns(GameTestHelper helper) {
+        CrafterRegion big = ProfileCodecGameTests.sampleProfile().regions().get(0);
+        CrafterRegion plain = new CrafterRegion("plain", new BlockPos(0, 64, 0), Direction.NORTH, ProfileCodecGameTests.LAYOUT_3X3, "");
+        CrafterRegion a = new CrafterRegion("a", new BlockPos(10, 64, 0), Direction.NORTH, ProfileCodecGameTests.LAYOUT_3X3, "a");
+        CrafterRegion b = new CrafterRegion("b", new BlockPos(20, 64, 0), Direction.NORTH, ProfileCodecGameTests.LAYOUT_3X3, "b");
+        List<CrafterRegion> regions = List.of(big, plain, a, b);
+        GridRecipe chest = gridOf(helper, ResourceLocation.withDefaultNamespace("chest"));
+        GridRecipe wheel = gridOf(helper, ResourceLocation.fromNamespaceAndPath("create", "mechanical_crafting/crushing_wheel"));
+
+        Map<String, Long> used = new HashMap<>();
+        List<String> order = new ArrayList<>();
+        for (long n = 1; n <= 4; n++) {
+            CrafterRegion chosen = RegionPlacer.placeAuto(chest, regions, r -> used.getOrDefault(r.address(), 0L)).orElseThrow().region();
+            used.put(chosen.address(), n);
+            order.add(chosen.name());
+        }
+        helper.assertTrue(order.equals(List.of("a", "b", "a", "b")), "Equal regions must take turns: " + order);
+        helper.assertTrue(RegionPlacer.placeAuto(wheel, regions, r -> 0).orElseThrow().region() == big, "The wheel only fits the big region");
+        helper.assertTrue(RegionPlacer.placeAuto(wheel, List.of(plain, a), r -> 0).isEmpty(), "The wheel must not fit a 3×3 region");
         helper.succeed();
     }
 

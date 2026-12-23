@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToLongFunction;
 
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterProfile;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
@@ -40,6 +41,30 @@ public final class RegionPlacer {
             }
             candidates.sort(Comparator.comparingInt(i -> crafterCounts[i]));
         }
+        for (int index : candidates) {
+            Optional<List<Ingredient>> template = templateFor(recipe, regions.get(index));
+            if (template.isPresent()) {
+                return Optional.of(new Placement(index, regions.get(index), template.get()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Automatic choice among {@code regions}: the fewest crafters that fit; among equally big regions one with a package
+     * address, and of those the one used longest ago, so that several equal setups take turns.
+     *
+     * @param lastUsed when a region was last ordered on (any growing number, 0 = never)
+     */
+    public static Optional<Placement> placeAuto(GridRecipe recipe, List<CrafterRegion> regions, ToLongFunction<CrafterRegion> lastUsed) {
+        List<Integer> candidates = new ArrayList<>();
+        for (int i = 0; i < regions.size(); i++) {
+            candidates.add(i);
+        }
+        // without an address the order goes wherever the address field points, so such regions keep their fixed order
+        candidates.sort(Comparator.<Integer>comparingInt(i -> regions.get(i).crafterCount())
+                .thenComparing(i -> regions.get(i).address().isEmpty())
+                .thenComparingLong(i -> regions.get(i).address().isEmpty() ? 0 : lastUsed.applyAsLong(regions.get(i))));
         for (int index : candidates) {
             Optional<List<Ingredient>> template = templateFor(recipe, regions.get(index));
             if (template.isPresent()) {

@@ -101,6 +101,7 @@ public final class ProfileService {
                 int now = Math.min(index, current.regions().size() - 1);
                 tell(player, Component.translatable(MSG + (updated ? "region_updated" : "region_exists"), current.regions().get(now).name(), current.name())
                         .withStyle(updated ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+                RegionCheck.problems(level, current.regions().get(now)).forEach(problem -> tell(player, problem));
             }
             return;
         }
@@ -163,14 +164,18 @@ public final class ProfileService {
     }
 
     /**
-     * Rescans the regions of the player's profiles (or of one profile) and saves the corrected ones.
+     * Rescans the regions of the profiles the player can use (or of one profile) and saves the corrected ones.
      *
      * @return number of regions that changed
      */
     public static int refresh(ServerPlayer player, UUID onlyProfile) {
         ProfileManager manager = ProfileManager.get(player.server);
         int changed = 0;
-        for (CrafterProfile profile : manager.byOwner(player.getUUID())) {
+        for (CrafterProfile profile : manager.visibleTo(player.getUUID())) {
+            boolean ownerChecks = !profile.owner().equals(player.getUUID()) && player.server.getPlayerList().getPlayer(profile.owner()) != null;
+            if (ownerChecks) {
+                continue; // a shared profile is looked after by its owner, by the others only while the owner is offline
+            }
             ServerLevel level = player.server.getLevel(profile.dimension());
             if (level == null || onlyProfile != null && !onlyProfile.equals(profile.id())) {
                 continue;
@@ -205,6 +210,8 @@ public final class ProfileService {
             case DELETE -> deleteProfile(player, profile.get());
             case SET_ADDRESS -> setAddress(player, profile.get(), edit.regionIndex(), edit.text());
             case REMOVE_REGION -> removeRegion(player, profile.get(), edit.regionIndex());
+            case RENAME_REGION -> renameRegion(player, profile.get(), edit.regionIndex(), edit.text());
+            case SET_SHARED -> setShared(player, profile.get(), Boolean.parseBoolean(edit.text()));
         };
         player.displayClientMessage(feedback.message(), true);
     }
@@ -228,6 +235,28 @@ public final class ProfileService {
         }
         save(player, profile.withRegionReplaced(regionIndex, region));
         return Feedback.ok(Component.translatable(MSG + "address_set", region.name(), region.displayAddress()));
+    }
+
+    /** A blank name goes back to the automatic size label. */
+    public static Feedback renameRegion(ServerPlayer player, CrafterProfile profile, int regionIndex, String name) {
+        if (regionIndex < 0 || regionIndex >= profile.regions().size()) {
+            return Feedback.fail(Component.translatable(MSG + "no_such_region", regionIndex + 1));
+        }
+        CrafterRegion region = profile.regions().get(regionIndex).withName(name);
+        if (CrafterRegion.validate(region).error().isPresent()) {
+            return Feedback.fail(Component.translatable(MSG + "bad_name", CrafterRegion.MAX_NAME_LENGTH));
+        }
+        save(player, profile.withRegionReplaced(regionIndex, region));
+        return Feedback.ok(Component.translatable(MSG + "region_renamed", region.name()));
+    }
+
+    /** Lets every player on the server craft on the profile's regions, or only the owner again. */
+    public static Feedback setShared(ServerPlayer player, CrafterProfile profile, boolean shared) {
+        if (shared && !Config.allowSharing()) {
+            return Feedback.fail(Component.translatable(MSG + "sharing_disabled"));
+        }
+        save(player, profile.withShared(shared));
+        return Feedback.ok(Component.translatable(MSG + (shared ? "shared" : "unshared"), profile.name()));
     }
 
     /** Removes a region; removing the last region deletes the profile. */
@@ -275,16 +304,18 @@ public final class ProfileService {
         ACTIVE_PROFILE.put(player.getUUID(), profile.id());
     }
 
-    /** Stores the profile (new or changed) and syncs the owner's client. */
+    /** Stores the profile (new or changed) and syncs everyone who can see it. */
     public static void save(ServerPlayer player, CrafterProfile profile) {
-        ProfileManager.get(player.server).put(profile);
-        ProfileSync.syncTo(player);
+        ProfileManager manager = ProfileManager.get(player.server);
+        boolean wasShared = manager.byId(profile.id()).map(CrafterProfile::shared).orElse(false);
+        manager.put(profile);
+        ProfileSync.syncChange(player.server, profile.owner(), wasShared || profile.shared());
     }
 
     public static void delete(ServerPlayer player, CrafterProfile profile) {
         ProfileManager.get(player.server).remove(profile.id());
         ACTIVE_PROFILE.remove(player.getUUID(), profile.id());
-        ProfileSync.syncTo(player);
+        ProfileSync.syncChange(player.server, profile.owner(), profile.shared());
     }
 
     private static void tell(ServerPlayer player, Component message) {

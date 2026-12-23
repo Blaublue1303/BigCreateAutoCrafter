@@ -1,5 +1,9 @@
 package com.blaublue1303.bigcreateautocrafter.client;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.simibubi.create.AllSoundEvents;
 
@@ -170,6 +174,22 @@ final class CreateUi {
     /** Control hint in Create's style (dark grey, italic). */
     static MutableComponent controls(Component text) {
         return text.copy().withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC);
+    }
+
+    /** The shape of a region, one line per crafter row; the crafter where the result leaves is gold. */
+    static List<Component> layoutLines(CrafterRegion region) {
+        List<Component> lines = new ArrayList<>();
+        int[] exit = region.exitCell();
+        for (int y = 0; y < region.height(); y++) {
+            MutableComponent line = Component.empty();
+            for (int x = 0; x < region.width(); x++) {
+                boolean out = exit != null && exit[0] == x && exit[1] == y;
+                ChatFormatting color = !region.hasCrafterAt(x, y) ? ChatFormatting.BLACK : out ? ChatFormatting.GOLD : ChatFormatting.GRAY;
+                line.append(Component.literal("\u25A0").withStyle(color));
+            }
+            lines.add(line);
+        }
+        return lines;
     }
 
     // ---- sounds ----

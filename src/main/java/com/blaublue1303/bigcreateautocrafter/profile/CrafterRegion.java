@@ -102,6 +102,11 @@ public record CrafterRegion(String name, BlockPos controller, Direction facing, 
         return address.isEmpty() ? "—" : address;
     }
 
+    /** @return a copy with a new name; a blank name goes back to the size label, which follows the crafters again */
+    public CrafterRegion withName(String newName) {
+        return new CrafterRegion(newName.isBlank() ? sizeLabel(layout) : newName.trim(), controller, facing, layout, address, exit);
+    }
+
     public CrafterRegion withAddress(String newAddress) {
         return new CrafterRegion(name, controller, facing, layout, newAddress, exit);
     }

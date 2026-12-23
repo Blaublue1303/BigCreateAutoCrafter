@@ -15,6 +15,16 @@ public final class ClientConfig {
             .comment("Switch the selected profile or region by scrolling the mouse wheel over the profile tag.")
             .define("scrollToSwitch", true);
 
+    public static final ModConfigSpec.BooleanValue HIGHLIGHT_REGIONS = BUILDER
+            .comment("While the profile key (default Left Ctrl) is held, outline the crafter group you look at and show its",
+                    "profile, region and address.")
+            .define("highlightRegions", true);
+
+    public static final ModConfigSpec.BooleanValue ALTERNATE_REGIONS = BUILDER
+            .comment("With an automatic choice, equally big regions that have a package address take turns, order by order.",
+                    "false = always the first one.")
+            .define("alternateRegions", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private ClientConfig() {
@@ -22,6 +32,14 @@ public final class ClientConfig {
 
     static boolean scrollToSwitch() {
         return !SPEC.isLoaded() || SCROLL_TO_SWITCH.get();
+    }
+
+    static boolean highlightRegions() {
+        return !SPEC.isLoaded() || HIGHLIGHT_REGIONS.get();
+    }
+
+    static boolean alternateRegions() {
+        return !SPEC.isLoaded() || ALTERNATE_REGIONS.get();
     }
 
     static int tagOffsetY() {

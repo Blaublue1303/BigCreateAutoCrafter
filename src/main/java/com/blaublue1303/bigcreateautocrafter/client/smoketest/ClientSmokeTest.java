@@ -20,6 +20,7 @@ import com.blaublue1303.bigcreateautocrafter.client.ClientProfileCache;
 import com.blaublue1303.bigcreateautocrafter.client.ClientSelection;
 import com.blaublue1303.bigcreateautocrafter.client.ProfileManagerScreen;
 import com.blaublue1303.bigcreateautocrafter.client.ProfileSelector;
+import com.blaublue1303.bigcreateautocrafter.client.RegionHighlighter;
 import com.blaublue1303.bigcreateautocrafter.compat.jei.JeiSmokeCheck;
 import com.blaublue1303.bigcreateautocrafter.profile.ProfileService;
 import com.simibubi.create.AllBlocks;
@@ -64,6 +65,8 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -80,7 +83,7 @@ public final class ClientSmokeTest {
     public static final String PROPERTY = "bigcreateautocrafter.clientSmokeTest";
     private static final int TIMEOUT_TICKS = 20 * 60;
 
-    private enum Phase { WAIT_TITLE, LOADING_WORLD, WORLD, OPEN_SCREEN, WAIT_SCREEN, SETTLE, TAG_TOOLTIP, DROPDOWN, MANAGER, RENAMED,
+    private enum Phase { WAIT_TITLE, LOADING_WORLD, WORLD, HIGHLIGHT, OPEN_SCREEN, WAIT_SCREEN, SETTLE, TAG_TOOLTIP, DROPDOWN, MANAGER, RENAMED,
         GAUGE_SETUP, GAUGE_OPEN, GAUGE_SAVE, GAUGE_CHECK, ITEM_RENDERS, DONE }
 
     private static Phase phase = Phase.WAIT_TITLE;
@@ -151,6 +154,21 @@ public final class ClientSmokeTest {
                         server.execute(() -> Showcase.returnPlayer(server.getPlayerList().getPlayer(playerId), origin));
                     }
                     if (ticks == 115) {
+                        next(Phase.HIGHLIGHT);
+                    }
+                }
+                case HIGHLIGHT -> {
+                    // the same call as holding the profile key while looking at the 21-crafter group
+                    if (ticks <= 10) {
+                        RegionHighlighter.lookAt(mc.level, new BlockHitResult(Vec3.atCenterOf(origin.offset(0, 2, -3)), Direction.SOUTH,
+                                origin.offset(0, 2, -3), false));
+                    }
+                    if (ticks == 10) {
+                        RESULTS.add((RegionHighlighter.lookedAtForTest() == 21 ? "PASS" : "FAIL") + " outline covers "
+                                + RegionHighlighter.lookedAtForTest() + " crafters");
+                        screenshot(mc, "bcac-smoke-highlight.png");
+                    }
+                    if (ticks == 40) {
                         next(Phase.OPEN_SCREEN);
                     }
                 }
@@ -202,23 +220,32 @@ public final class ClientSmokeTest {
                         RESULTS.add((manager.rowCount() == 3 ? "PASS" : "FAIL") + " profile menu shows " + manager.rowCount() + " cards (profile + 2 regions)");
                         manager.editCardForTest(0, "Wheel Factory");
                         manager.editCardForTest(1, "big_crafter");
+                        manager.renameRegionForTest(2, "Small parts");
+                        manager.toggleSharedForTest(0);
                         next(Phase.MANAGER);
                     }
                 }
                 case MANAGER -> {
                     // the rename goes to the server and comes back with the next profile sync
                     if (!ClientProfileCache.all().isEmpty() && ClientProfileCache.all().get(0).name().equals("Wheel Factory")
-                            && ClientProfileCache.all().get(0).regions().get(0).address().equals("big_crafter")) {
-                        RESULTS.add("PASS rename and address from the profile menu reached the server and came back");
+                            && ClientProfileCache.all().get(0).regions().get(0).address().equals("big_crafter")
+                            && ClientProfileCache.all().get(0).regions().get(1).name().equals("Small parts")
+                            && ClientProfileCache.all().get(0).shared()) {
+                        RESULTS.add("PASS names, address and sharing from the profile menu reached the server and came back");
                         next(Phase.RENAMED);
                     }
                 }
                 case RENAMED -> {
                     if (ticks == 10) {
                         screenshot(mc, "bcac-smoke-manager.png");
+                        // over the region name: shape of the region (window 192 px wide, second card)
+                        moveMouse(mc, mc.screen.width / 2 - 85, mc.screen.height / 2 - 12);
+                    }
+                    if (ticks == 20) {
+                        screenshot(mc, "bcac-smoke-manager-tooltip.png");
                         mc.screen.onClose();
                     }
-                    if (ticks > 20) {
+                    if (ticks > 30) {
                         RESULTS.add((mc.screen instanceof StockKeeperRequestScreen ? "PASS" : "FAIL") + " closing the menu returns to the Stock Keeper");
                         mc.player.closeContainer();
                         setUpGauge(mc.getSingleplayerServer(), mc.player.getUUID());

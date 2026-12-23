@@ -13,11 +13,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /bcac list | select <p> | rename <p> <name> | address <p> <region> <address> | delete <p>}.
+ * {@code /bcac list | check | share <p> | select <p> | region <p> <region> <name> | rename <p> <name> | address <p> <region> <address> | delete <p>}.
  * Profiles and regions are addressed by the 1-based numbers shown by {@code /bcac list}.
  */
 public final class BcacCommands {
@@ -33,6 +34,17 @@ public final class BcacCommands {
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("bcac")
                 .then(Commands.literal("list").executes(BcacCommands::list))
+                .then(Commands.literal("check").executes(BcacCommands::check))
+                .then(Commands.literal("share")
+                        .then(Commands.argument("profile", IntegerArgumentType.integer(1))
+                                .executes(ctx -> share(ctx, true))))
+                .then(Commands.literal("unshare")
+                        .then(Commands.argument("profile", IntegerArgumentType.integer(1))
+                                .executes(ctx -> share(ctx, false))))
+                .then(Commands.literal("region")
+                        .then(Commands.argument("profile", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("region", IntegerArgumentType.integer(1))
+                                        .then(Commands.argument("name", StringArgumentType.greedyString()).executes(BcacCommands::renameRegion)))))
                 .then(Commands.literal("select")
                         .then(Commands.argument("profile", IntegerArgumentType.integer(1)).executes(BcacCommands::select)))
                 .then(Commands.literal("rename")
@@ -69,6 +81,47 @@ public final class BcacCommands {
             }
         }
         return own.size();
+    }
+
+    /** Every region of the player with its problems. */
+    private static int check(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        List<CrafterProfile> own = ProfileManager.get(player.server).byOwner(player.getUUID());
+        if (own.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable(MSG + "list_empty").withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        int fine = 0;
+        for (CrafterProfile profile : own) {
+            ServerLevel level = player.server.getLevel(profile.dimension());
+            for (CrafterRegion region : profile.regions()) {
+                List<Component> problems = level == null ? List.of(Component.translatable(MSG + "check.not_loaded").withStyle(ChatFormatting.GRAY))
+                        : RegionCheck.problems(level, region);
+                ctx.getSource().sendSuccess(() -> Component.literal(profile.name() + " · " + region.name()).withStyle(ChatFormatting.GOLD), false);
+                if (problems.isEmpty()) {
+                    fine++;
+                    ctx.getSource().sendSuccess(() -> Component.literal("   ")
+                            .append(Component.translatable(MSG + "check.ok").withStyle(ChatFormatting.GREEN)), false);
+                }
+                for (Component problem : problems) {
+                    ctx.getSource().sendSuccess(() -> Component.literal("   ").append(problem), false);
+                }
+            }
+        }
+        return fine;
+    }
+
+    private static int share(CommandContext<CommandSourceStack> ctx, boolean shared) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        return profile(ctx, player).map(p -> report(ctx, ProfileService.setShared(player, p, shared))).orElse(0);
+    }
+
+    private static int renameRegion(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        int regionIndex = IntegerArgumentType.getInteger(ctx, "region") - 1;
+        return profile(ctx, player)
+                .map(p -> report(ctx, ProfileService.renameRegion(player, p, regionIndex, StringArgumentType.getString(ctx, "name"))))
+                .orElse(0);
     }
 
     private static int select(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

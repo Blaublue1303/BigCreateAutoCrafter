@@ -39,8 +39,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
+      - name: Changelog-Abschnitt dieser Version (wird auch der CurseForge-Changelog)
+        run: |
+          awk -v v="${TAG#v}" '/^## \[/{on=($0 == "## [" v "]"); next} on' CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md || { echo "::error::Kein Abschnitt [${TAG#v}] in CHANGELOG.md"; exit 1; }
       - uses: softprops/action-gh-release@v2
         with:
           files: build/libs/*.jar
-          generate_release_notes: true
+          body_path: release-notes.md
           tag_name: ${{ env.TAG }}
