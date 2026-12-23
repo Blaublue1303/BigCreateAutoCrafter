@@ -25,5 +25,6 @@ Status: ✅ erledigt · 🟡 teilweise · ⬜ offen
 13. 🟡 Release: CurseForge-Seite vorbereitet (`curseforge/`: Logo, Beschreibung, Screenshots). Lizenz: MIT (ab 0.1.4). *Offen:* 0.1.7 hochladen, sobald der Nutzer sie im Spiel bestätigt hat.
 14. ⬜ Danach: mehr als 9 Itemtypen pro Auftrag (L3), robuste Reihenfolge bei geteilten Paketen (R14). L3 bewusst zurückgestellt (0.2.0): Das 9er-Limit steckt in Creates Bestellfenster, im Paketformat (9 Slots) und im Umpacken; eine Änderung braucht einen Spieltest mit echten Paketwegen.
 15b. ✅ 0.2.1: Servercheck der Muster, kaputte Profile bleiben erhalten, kleine Review-Fixes. Datapack-Profile und R14 bleiben offen (brauchen Spieltest bzw. größeren Umbau).
+15c. ✅ 0.4.0: geteilte Profile (`allowSharing`), Umrandung der Anlagen in der Welt (`highlightRegions`), Bereich wiederfinden, „Alle Profile · Auto“, abwechselnde Bereiche (`alternateRegions`), Bereiche umbenennen, `/bcac check`, `/bcac share|unshare|region`, Auswahl pro Welt merken; Fix: alle Rezepte eines Auftrags nutzen denselben Bereich.
 15a. ✅ 0.2.0: Fail-soft-Mixins (`BcacMixinPlugin`), NeoForge ab 21.1.219, Client-Test in CI, Release-Workflow.
 15. ✅ Zutaten aus mehreren Packagern ohne Repackager (0.1.7, Rezept pro Auftragsnummer gemerkt). 🟡 Im Spiel bestätigen.

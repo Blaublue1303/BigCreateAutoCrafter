@@ -17,7 +17,12 @@
   - **A single region:** exactly that region.
 - **JEI "+" for big recipes.** Works for Mechanical Crafting recipes (like the Crushing Wheel) and for regular crafting recipes. Small recipes go into small regions, or into the first fitting spot of a big one.
 - **Factory Gauges.** "Use Mechanical Crafting" also works for recipes larger than 3×3. The gauge window shows the amount per craft (16 / 4 / 1 for the Crushing Wheel) and the region it crafts on.
-- **Profile menu.** Rename and delete profiles, set package addresses, and remove regions. The menu is built like the Stock Keeper's category editor.
+- **Profile menu.** Rename and delete profiles, set package addresses, rename and remove regions. Right-click a region card to find it again in the world. The menu is built like the Stock Keeper's category editor.
+- **Shared profiles.** Click a profile's icon in the menu (or use `/bcac share`) and every player on the server can craft on its regions, at the Stock Keeper and with Factory Gauges. Only the owner can change it.
+- **See your setups in the world.** Hold Ctrl and look at a Mechanical Crafter: the whole connected group is outlined, with its profile, region and address. Green = yours, blue = shared by someone else, yellow = not registered yet.
+- **"All profiles · Auto"** at the Stock Keeper uses the smallest fitting region of all your profiles.
+- **Equal setups take turns.** With an automatic choice, equally big regions that have an address get orders alternately.
+- **`/bcac check`** names the usual reasons a setup does not craft (no rotation, arrows without a common exit, items left in the crafters, no address, missing crafters).
 - **Packaging that fits.** For big patterns the Repackager packs by item type, so one craft fits into one package. The crafters only start once the whole grid is filled.
 - **Looks like Create.** All menus use the Stock Keeper's paper cards, wood panels, colours, tooltips and sounds.
 
@@ -92,7 +97,7 @@ Install the mod on **both client and server**.
 
 ## Commands
 
-`/bcac list | select | rename | address | delete`. These do the same as the profile menu.
+`/bcac list | check | share <p> | unshare <p> | select <p> | region <p> <r> <name> | rename <p> <name> | address <p> <r> <address> | delete <p>`. Most of these do the same as the profile menu.
 
 ## Server config
 
@@ -101,11 +106,19 @@ Install the mod on **both client and server**.
 | Max. region width / height | 9 / 9 |
 | Max. regions per profile | 8 |
 | Max. profiles per player | 16 |
+| Allow shared profiles (`allowSharing`) | on |
+
+## Client config
+
+| Setting | Default |
+|---|---|
+| Outline crafters while holding Ctrl (`highlightRegions`) | on |
+| Equal setups take turns (`alternateRegions`) | on |
 
 ## Limitations
 
 - At most **9 different item types per order** (Create's limit).
-- Factory Gauges and regions must belong to the **same player**.
+- Factory Gauges only craft on regions **you** can use: your own, or regions another player shares.
 - **Unstackable ingredients** (e.g. buckets) can spread one craft over several packages. If packages of several crafts arrive mixed up, the packager may block.
 
 ---
