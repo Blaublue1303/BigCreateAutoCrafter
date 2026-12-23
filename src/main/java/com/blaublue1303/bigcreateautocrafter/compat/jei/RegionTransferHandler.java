@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import com.blaublue1303.bigcreateautocrafter.BigCreateAutoCrafter;
 import com.blaublue1303.bigcreateautocrafter.client.ClientSelection;
 import com.blaublue1303.bigcreateautocrafter.mixinplugin.BcacMixinPlugin;
+import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
 import com.blaublue1303.bigcreateautocrafter.recipe.GridRecipe;
 import com.blaublue1303.bigcreateautocrafter.recipe.Placement;
 import com.blaublue1303.bigcreateautocrafter.recipe.RegionCraftable;
@@ -109,9 +110,19 @@ public class RegionTransferHandler implements IRecipeTransferHandler<StockKeeper
         if (grid.isEmpty()) {
             return tooltip(Component.translatable(KEY + "unsupported"));
         }
-        Optional<Placement> placement = RegionPlacer.place(grid.get(), option.profile(), option.regionIndex());
+        List<CrafterRegion> regions = option.regions(player.level().dimension());
+        // one order has one address: every recipe in it must be made for the same crafters
+        Optional<CrafterRegion> ordering = screen.recipesToOrder.stream()
+                .filter(RegionCraftable.class::isInstance).map(entry -> ((RegionCraftable) entry).placement.region())
+                .findFirst();
+        List<CrafterRegion> usable = ordering.isEmpty() ? regions
+                : regions.stream().filter(region -> region.controller().equals(ordering.get().controller())).toList();
+        Optional<Placement> placement = RegionPlacer.placeAuto(grid.get(), usable, ClientSelection::lastUsed);
         if (placement.isEmpty()) {
-            return tooltip(Component.translatable(KEY + "no_region", option.profile().name()));
+            boolean fitsElsewhere = ordering.isPresent()
+                    && RegionPlacer.placeAuto(grid.get(), regions, ClientSelection::lastUsed).isPresent();
+            return tooltip(fitsElsewhere ? Component.translatable(KEY + "other_region", ordering.get().name())
+                    : Component.translatable(KEY + "no_region", option.label()));
         }
 
         if (!(menu.contentHolder instanceof StockTickerBlockEntity ticker)) {
@@ -140,6 +151,7 @@ public class RegionTransferHandler implements IRecipeTransferHandler<StockKeeper
         screen.searchBox.setValue("");
         screen.refreshSearchNextTick = true;
         screen.requestCraftable(craftable, maxTransfer ? craftable.stack.getMaxStackSize() : 1);
+        ClientSelection.markUsed(placement.get().region());
         String address = placement.get().region().address();
         if (!address.isEmpty()) {
             screen.addressBox.setValue(address);

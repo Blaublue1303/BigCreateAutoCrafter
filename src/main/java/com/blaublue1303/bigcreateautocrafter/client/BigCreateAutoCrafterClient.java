@@ -26,8 +26,11 @@ public class BigCreateAutoCrafterClient {
                 event.enqueueWork(() -> BcacMixinPlugin.verifyAll(BcacMixinPlugin.CLIENT_TARGETS)));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientProfileCache.clear();
-            ClientSelection.select(ClientSelection.Option.STANDARD);
+            ClientSelection.reset();
+            RegionHighlighter.clear();
         });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> ClientSelection.restore());
+        NeoForge.EVENT_BUS.addListener(RegionHighlighter::onClientTick);
         NeoForge.EVENT_BUS.addListener(CrafterClickHandler::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(ProfileSelector::onInit);
         NeoForge.EVENT_BUS.addListener(ProfileSelector::onRender);

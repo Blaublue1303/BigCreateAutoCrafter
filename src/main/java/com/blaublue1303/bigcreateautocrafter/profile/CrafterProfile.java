@@ -26,8 +26,9 @@ import net.minecraft.world.level.Level;
  * @param dimension dimension the crafters are in
  * @param owner     player who created the profile
  * @param regions   craftable areas, in the order the player added them
+ * @param shared    whether every player on the server may use the profile (only the owner can change it)
  */
-public record CrafterProfile(UUID id, String name, ResourceKey<Level> dimension, UUID owner, List<CrafterRegion> regions) {
+public record CrafterProfile(UUID id, String name, ResourceKey<Level> dimension, UUID owner, List<CrafterRegion> regions, boolean shared) {
     public static final int MAX_NAME_LENGTH = 32;
 
     public static final Codec<CrafterProfile> CODEC = RecordCodecBuilder.<CrafterProfile>create(i -> i.group(
@@ -35,7 +36,8 @@ public record CrafterProfile(UUID id, String name, ResourceKey<Level> dimension,
             Codec.STRING.fieldOf("name").forGetter(CrafterProfile::name),
             Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(CrafterProfile::dimension),
             UUIDUtil.CODEC.fieldOf("owner").forGetter(CrafterProfile::owner),
-            CrafterRegion.CODEC.listOf().fieldOf("regions").forGetter(CrafterProfile::regions)
+            CrafterRegion.CODEC.listOf().fieldOf("regions").forGetter(CrafterProfile::regions),
+            Codec.BOOL.optionalFieldOf("shared", false).forGetter(CrafterProfile::shared)
     ).apply(i, CrafterProfile::new)).validate(CrafterProfile::validate);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CrafterProfile> STREAM_CODEC = StreamCodec.composite(
@@ -44,18 +46,28 @@ public record CrafterProfile(UUID id, String name, ResourceKey<Level> dimension,
             ResourceKey.streamCodec(Registries.DIMENSION), CrafterProfile::dimension,
             UUIDUtil.STREAM_CODEC, CrafterProfile::owner,
             CrafterRegion.STREAM_CODEC.apply(ByteBufCodecs.list()), CrafterProfile::regions,
+            ByteBufCodecs.BOOL, CrafterProfile::shared,
             CrafterProfile::new);
 
     public CrafterProfile {
         regions = List.copyOf(regions);
     }
 
+    /** A profile only its owner can use. */
+    public CrafterProfile(UUID id, String name, ResourceKey<Level> dimension, UUID owner, List<CrafterRegion> regions) {
+        this(id, name, dimension, owner, regions, false);
+    }
+
     public CrafterProfile withName(String newName) {
-        return new CrafterProfile(id, newName, dimension, owner, regions);
+        return new CrafterProfile(id, newName, dimension, owner, regions, shared);
+    }
+
+    public CrafterProfile withShared(boolean newShared) {
+        return new CrafterProfile(id, name, dimension, owner, regions, newShared);
     }
 
     public CrafterProfile withRegions(List<CrafterRegion> newRegions) {
-        return new CrafterProfile(id, name, dimension, owner, newRegions);
+        return new CrafterProfile(id, name, dimension, owner, newRegions, shared);
     }
 
     public CrafterProfile withRegionAdded(CrafterRegion region) {

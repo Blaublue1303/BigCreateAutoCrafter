@@ -1,6 +1,6 @@
 # Kontext für neue Sessions – Big Create Auto Crafter
 
-Stand: 2026-12-14, Version **0.2.0** (`gradle.properties` → `mod_version`). Diese Datei fasst alles zusammen, was eine neue Session wissen muss. Ausführliche Doku in `docs/01…07`, CurseForge-Material in `curseforge/`.
+Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Diese Datei fasst alles zusammen, was eine neue Session wissen muss. Ausführliche Doku in `docs/01…07`, CurseForge-Material in `curseforge/`.
 
 ## 1. Worum es geht
 
@@ -40,6 +40,7 @@ Stand: 2026-12-14, Version **0.2.0** (`gradle.properties` → `mod_version`). Di
   - Source-Link: das GitHub-Repository.
   - Material in `curseforge/`: `logo-round.png` (rundes Logo, gewählt), Alternativen `logo.png` (selbst gezeichnet, ohne Create-Texturen) und `logo-create-renders.png`, `description.md` (englisch), `screenshots/` (1600×900), `description-images/` (unter 850 px, die Grenze des Beschreibungs-Editors), Skripte. Die Anleitung steht in `curseforge/README.md`.
   - **Regeln (Stand 22.10.2026):** KI-Mods erlaubt. Nur KI-veränderte Showcase-Bilder, die die Mod falsch darstellen könnten, brauchen einen Hinweis. Avatar 400×400, keine urheberrechtlich geschützten Bilder, kein WebP. Beschreibung auf Englisch.
+  - **Upload ab 0.4.0:** läuft zentral über `queue.json` im Repo `curseforge_upload` (Workflow `upload.yml`). Kein CurseForge-Secret in diesem Repo. Der Release-Tag `v<Version>` wird von `auto-release.yml` angelegt, sobald ein Push auf `main` die `mod_version` ohne Tag findet. `release.yml` baut die JAR und erstellt das GitHub-Release; der Abschnitt `## [x.y.z]` in `CHANGELOG.md` wird der Release-Text.
   - **Risiko:** `logo-round.png` zeigt Creates Textur. Creates Grafiken sind „All Rights Reserved“ (Datei `LICENSE.md` in Creates JAR, der Code ist MIT). Lehnt die Moderation das Logo ab, `logo.png` nehmen.
 - **Modrinth:** **nicht** veröffentlichen. Content Rules Abschnitt 6 (13.08.2026): Projekte, die „überwiegend oder ganz“ aus KI-Ausgabe bestehen, dürfen nicht öffentlich sein, und KI-Bilder auf der Projektseite sind verboten. Ob unlisted/privat erlaubt ist, ist offen (Modrinth-Support fragen). KI-Nutzung nie verschweigen.
 
@@ -49,7 +50,7 @@ Stand: 2026-12-14, Version **0.2.0** (`gradle.properties` → `mod_version`). Di
    - Factory Gauge mit Crushing Wheel ab 0.1.2.
    - Erwartet: Gauge-Fenster zeigt 16/4/1, Meldung über der Hotbar „Gauge craftet auf Bereich 5×5 (21) …“, die Anlage craftet.
    - Alte Gauges einmal öffnen und bestätigen.
-2. **CurseForge:** 0.1.6 ist hochgeladen (Nutzer, Stand 2026-12-14). 0.2.0 geht per Tag `v0.2.0` automatisch hoch (`.github/workflows/release.yml`, Secret `CURSEFORGE_TOKEN` ist gesetzt).
+2. **CurseForge:** Upload über `queue.json` im Repo `curseforge_upload` (siehe Abschnitt 3).
 3. **Aus `docs/06-todo.md`:**
    - R6: eigene Servervalidierung der Muster
    - L3: mehr als 9 Itemtypen pro Auftrag
@@ -81,8 +82,8 @@ Stand: 2026-12-14, Version **0.2.0** (`gradle.properties` → `mod_version`). Di
 | MixinExtras | 0.5.3 (`@WrapOperation`, `@Local`) |
 
 - Mod-ID `bigcreateautocrafter`, Paket `com.blaublue1303.bigcreateautocrafter`.
-- Netzwerkprotokoll `"5"` (`net/BcacNetwork.java`). Bei Änderungen an Payloads erhöhen.
-- Server-Config (`Config.java`): maxRegionWidth/Height 9, maxRegionsPerProfile 8, maxProfilesPerPlayer 16, splitOrderWaitSeconds 300. Client-Config (`client/ClientConfig.java`): tagOffsetY 0.
+- Netzwerkprotokoll `"6"` (`net/BcacNetwork.java`). Bei Änderungen an Payloads erhöhen.
+- Server-Config (`Config.java`): maxRegionWidth/Height 9, maxRegionsPerProfile 8, maxProfilesPerPlayer 16, splitOrderWaitSeconds 300, allowSharing true (geteilte Profile, ab 0.4.0). Client-Config (`client/ClientConfig.java`): tagOffsetY 0, highlightRegions true (Umrandung in der Welt bei Ctrl, ab 0.4.0), alternateRegions true (gleich große Bereiche wechseln sich ab, ab 0.4.0).
 - `scripts/fetch-dev-jars.sh` lädt Create- und JEI-JARs nach `libs/` (gitignored) zum Dekompilieren (z. B. mit Vineflower). Für den Build wird das nicht gebraucht.
 
 ## 6. Befehle und Tests
@@ -110,14 +111,14 @@ Stand: 2026-12-14, Version **0.2.0** (`gradle.properties` → `mod_version`). Di
 | Bereich | Dateien | Aufgabe |
 |---|---|---|
 | Einstieg | `BigCreateAutoCrafter.java`, `client/BigCreateAutoCrafterClient.java`, `Config.java` | Events registrieren (Mod-Bus / NeoForge-Bus), Server-Config, Client-Listener |
-| Profile | `profile/CrafterRegion.java` (mit `exit` = Ausgangs-Crafter, ab 0.1.5), `CrafterProfile.java` (Records mit Codec + StreamCodec), `ProfileManager.java` (SavedData), `ProfileService.java` (Strg-Klick, Umbenennen, Adresse, Löschen, aktives Profil, Abgleich alle 5 s), `RegionRefresh.java` (Bereich gegen echte Crafter prüfen, lädt keine Chunks), `RegionOwners.java` (wem gehört eine Gruppe), `Feedback.java`, `BcacCommands.java` (`/bcac list/select/rename/address/delete`), `RegionScanner.java` (Gruppe → Layout wie `".###."`), `ProfileSync.java` |
+| Profile | `profile/CrafterRegion.java` (mit `exit` = Ausgangs-Crafter, ab 0.1.5), `CrafterProfile.java` (Records mit Codec + StreamCodec), `ProfileManager.java` (SavedData), `ProfileService.java` (Strg-Klick, Umbenennen, Adresse, Löschen, aktives Profil, Abgleich alle 5 s), `RegionRefresh.java` (Bereich gegen echte Crafter prüfen, lädt keine Chunks), `RegionOwners.java` (wem gehört eine Gruppe), `Feedback.java`, `BcacCommands.java` (`/bcac list/select/rename/address/delete`), `RegionScanner.java` (Gruppe → Layout wie `".###."`), `ProfileSync.java`, `RegionCheck.java` (Problemprüfung für `/bcac check`, ab 0.4.0) |
 | Netzwerk | `net/BcacNetwork.java`, `SyncProfilesPayload` (S2C), `CrafterClickPayload` (C2S), `EditProfilePayload` (C2S: RENAME, DELETE, SET_ADDRESS, REMOVE_REGION) |
 | Create-Anbindung | `compat/create/CreateCompat.java`, `ConnectedCrafterGroup.java`, `mixin/ConnectedInputAccessor.java` | verbundene Crafter-Gruppe in Creates Inventar-Reihenfolge lesen |
 | Rezepte | `recipe/GridRecipe.java`, `RegionPlacer.java` (Platzierung, Auto = kleinster passender Bereich), `Placement.java`, `PatternBuilder.java`, `RegionCraftable.java`, `FactoryArrangements.java` (Gauge: Zielbereich, Muster, Rezeptsuche) |
 | Pakete | `order/LargePatternPackaging.java`, `SplitOrderUnpacking.java`, `DeliveryWarnings.java` | große Muster nach Itemtyp verpacken, Start erst bei vollem Raster; Rezept innerhalb eines Auftrags teilen; Meldungen an den Besitzer |
 | Mixins | `mixin/PackageRepackageHelperMixin.java`, `CrafterUnpackingHandlerMixin.java`, `PackagerBlockEntityMixin.java`, `client/StockKeeperRequestScreenMixin.java`, `client/FactoryPanelScreenMixin.java`; Config `bigcreateautocrafter.mixins.json` (`defaultRequire: 0`, Plugin `mixinplugin/BcacMixinPlugin`: prüft nach dem Laden, ob jede Injektion greift; sonst Funktion aus, siehe `largeOrdersAvailable()`/`gaugeAvailable()`) |
 | JEI | `compat/jei/BcacJeiPlugin.java`, `RegionTransferHandler.java`, `JeiSmokeCheck.java` |
-| Client-UI | `client/ClientSelection.java`, `ProfileSelector.java` (Anhänger + Panel am Stock Keeper über ScreenEvents), `ProfileManagerScreen.java`, `CreateUi.java`, `ClientProfileCache.java`, `CrafterClickHandler.java`, `BcacKeyMappings.java` (Strg-Modifier, Taste fürs Profilfenster, standardmäßig nicht belegt) |
+| Client-UI | `client/ClientSelection.java`, `ProfileSelector.java` (Anhänger + Panel am Stock Keeper über ScreenEvents), `ProfileManagerScreen.java`, `CreateUi.java`, `ClientProfileCache.java`, `CrafterClickHandler.java`, `BcacKeyMappings.java` (Strg-Modifier, Taste fürs Profilfenster, standardmäßig nicht belegt), `RegionHighlighter.java` (Umrandung der Anlage in der Welt bei Ctrl, ab 0.4.0), `SelectionStore.java` (Auswahl am Stock Keeper pro Welt und Server merken, ab 0.4.0) |
 | Tests | `gametest/*` (7 Klassen + `TestCrafters`, Arena `data/bigcreateautocrafter/structure/empty7.nbt`), `client/smoketest/ClientSmokeTest.java`, `Showcase.java` |
 | Sprache | `assets/bigcreateautocrafter/lang/de_de.json`, `en_us.json` (Schlüssel `message.*`, `bigcreateautocrafter.selector.*`, `.manager.*`, `.factory.*`, `.transfer.*`, `key.*`) |
 
@@ -195,7 +196,7 @@ Stand: 2026-12-14, Version **0.2.0** (`gradle.properties` → `mod_version`). Di
 - **Zweige (Stand 2026-12-14):**
   - `main`: 0.1.7 (PR #4 gemergt) plus Release-Workflow.
   - `claude/project-thread-mce5fa`: 0.2.0 (Fail-soft-Mixins, NeoForge ab 21.1.219, Wartezeit-Config, Adresse vom Frogport, Client-Config, Client-Test in CI).
-- **Veröffentlichen:** `mod_version` erhöhen, Abschnitt `## [x.y.z]` in `CHANGELOG.md` (wird als CurseForge-Changelog benutzt), Tag `v<Version>` pushen.
+- **Veröffentlichen:** `mod_version` erhöhen, Abschnitt `## [x.y.z]` in `CHANGELOG.md` (wird Release-Text und CurseForge-Changelog), mergen. Der Tag `v<Version>` entsteht über `auto-release.yml` (Push auf `main`), von Hand nur nötig, wenn kein Auto-Release läuft. CurseForge-Upload zentral über `queue.json` im Repo `curseforge_upload`.
 - **Neue Arbeit:**
   1. Zweig von `main` neu aufsetzen, falls der PR des Zweigs schon gemerged ist.
   2. Committen und pushen.

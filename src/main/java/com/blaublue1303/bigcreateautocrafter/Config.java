@@ -43,6 +43,11 @@ public final class Config {
                     "The server log always gets the warning.")
             .define("chatWarnings", true);
 
+    public static final ModConfigSpec.BooleanValue ALLOW_SHARING = BUILDER
+            .comment("Players may share a profile, so that everyone on the server can craft on its regions.",
+                    "Only the owner can change a shared profile. false = everyone only sees their own profiles.")
+            .define("allowSharing", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     /** {@link #SPLIT_ORDER_WAIT_SECONDS} in ticks; the default when the config is not loaded (yet). */
@@ -69,6 +74,10 @@ public final class Config {
 
     public static boolean chatWarnings() {
         return SPEC.isLoaded() ? CHAT_WARNINGS.get() : CHAT_WARNINGS.getDefault();
+    }
+
+    public static boolean allowSharing() {
+        return SPEC.isLoaded() ? ALLOW_SHARING.get() : ALLOW_SHARING.getDefault();
     }
 
     private Config() {

@@ -136,7 +136,29 @@ public final class CreateCompat {
         return exit;
     }
 
-    /** Position of the controller of the crafter group at {@code pos}; empty if there is no crafter there. */
+    /** Whether every crafter of the group gets rotation (0 as well when the network is overstressed). */
+    public static boolean isTurning(Level level, ConnectedCrafterGroup group) {
+        for (BlockPos member : group.members()) {
+            MechanicalCrafterBlockEntity crafter = CrafterHelper.getCrafter(level, member);
+            if (crafter == null || crafter.getSpeed() == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** How many crafters of the group hold an item right now. */
+    public static int filledCrafters(Level level, ConnectedCrafterGroup group) {
+        int filled = 0;
+        for (BlockPos member : group.members()) {
+            MechanicalCrafterBlockEntity crafter = CrafterHelper.getCrafter(level, member);
+            if (crafter != null && !crafter.getInventory().getStackInSlot(0).isEmpty()) {
+                filled++;
+            }
+        }
+        return filled;
+    }
+
     /**
      * The address packages for this group are sent to: the address filter of a Frogport sitting on a Packager that
      * unpacks into one of the group's crafters. Empty if there is none or it has no address.
@@ -162,6 +184,7 @@ public final class CreateCompat {
         return Optional.empty();
     }
 
+    /** Position of the controller of the crafter group at {@code pos}; empty if there is no crafter there. */
     public static Optional<BlockPos> controllerPos(Level level, BlockPos pos) {
         MechanicalCrafterBlockEntity crafter = CrafterHelper.getCrafter(level, pos);
         return crafter == null ? Optional.empty() : Optional.of(controllerOf(crafter));

@@ -17,8 +17,9 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Client → server: an edit from the profile menu. The server checks that the player owns the profile. */
 public record EditProfilePayload(UUID profileId, Action action, int regionIndex, String text) implements CustomPacketPayload {
+    /** {@code SET_SHARED} carries "true" or "false" as text. */
     public enum Action {
-        RENAME, DELETE, SET_ADDRESS, REMOVE_REGION
+        RENAME, DELETE, SET_ADDRESS, REMOVE_REGION, RENAME_REGION, SET_SHARED
     }
 
     public static final Type<EditProfilePayload> TYPE =
