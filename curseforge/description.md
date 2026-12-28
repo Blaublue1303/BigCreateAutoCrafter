@@ -23,6 +23,8 @@
 - **"All profiles · Auto"** at the Stock Keeper uses the smallest fitting region of all your profiles.
 - **Equal setups take turns.** With an automatic choice, equally big regions that have an address get orders alternately.
 - **`/bcac check`** names the usual reasons a setup does not craft (no rotation, arrows without a common exit, items left in the crafters, no address, missing crafters).
+- **More than 9 different ingredients.** Create stops at 9 item types per order; orders for your regions get room for every ingredient of the recipe.
+- **Several crafts without a Repackager.** If all ingredients come from one packager, it packs craft by craft.
 - **Packaging that fits.** For big patterns the Repackager packs by item type, so one craft fits into one package. The crafters only start once the whole grid is filled.
 - **Looks like Create.** All menus use the Stock Keeper's paper cards, wood panels, colours, tooltips and sounds.
 
@@ -74,13 +76,16 @@ Set up the gauge as usual: the Crushing Wheel as the target, with input gauges f
 
 ## When do I need a Repackager?
 
-Create attaches the crafting information only to the packages of **one** packager. This mod remembers the recipe of an order, so the other packages of the same order still go into the right crafters.
+Create attaches the crafting information only to the packages of **one** packager. For your regions this mod puts the recipe on every package of an order, so all of them go into the right crafters, in any order.
 
 | Situation | without Repackager | with Repackager |
 |---|---|---|
 | 1 craft, all ingredients from **one** packager | ✅ | ✅ |
-| 1 craft, ingredients from **several** packagers | ✅ for registered regions (packages without recipe wait for the one with it, up to 5 minutes by default, server config `splitOrderWaitSeconds`) | ✅ |
-| **several** crafts in one order | ❌ | ✅ one package per craft |
+| 1 craft, ingredients from **several** packagers | ✅ for registered regions | ✅ |
+| **several** crafts, all ingredients from **one** packager | ✅ for registered regions, up to 64 crafts per order (server config `maxCraftsWithoutRepackager`) | ✅ |
+| **several** crafts, ingredients from **several** packagers | ❌ | ✅ one package per craft |
+
+For recipes up to 3×3 the order has to go to the package address of your region, so that the mod recognises it.
 
 A Factory Gauge always requests one craft per order, so it works without a Repackager even when the ingredients come from several storages. If a delivery cannot be put in as ordered, the owner of the crafters gets a chat message instead of a silently wrong craft.
 
@@ -107,6 +112,7 @@ Install the mod on **both client and server**.
 | Max. regions per profile | 8 |
 | Max. profiles per player | 16 |
 | Allow shared profiles (`allowSharing`) | on |
+| Crafts per order without a Repackager (`maxCraftsWithoutRepackager`) | 64 |
 
 ## Client config
 
@@ -117,9 +123,9 @@ Install the mod on **both client and server**.
 
 ## Limitations
 
-- At most **9 different item types per order** (Create's limit).
+- Items you add to an order by hand still stop at **9 different types** (Create's limit). Only recipes for your regions go beyond that.
 - Factory Gauges only craft on regions **you** can use: your own, or regions another player shares.
-- **Unstackable ingredients** (e.g. buckets) can spread one craft over several packages. If packages of several crafts arrive mixed up, the packager may block.
+- **Unstackable ingredients** (e.g. buckets) and recipes with more than 9 different ingredients spread one craft over several packages. If packages of several crafts arrive mixed up, the packager may block.
 
 ---
 

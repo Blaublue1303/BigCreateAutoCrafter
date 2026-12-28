@@ -9,8 +9,12 @@ import org.jetbrains.annotations.Nullable;
 import com.blaublue1303.bigcreateautocrafter.Config;
 import com.blaublue1303.bigcreateautocrafter.compat.create.CreateCompat;
 import com.blaublue1303.bigcreateautocrafter.profile.RegionOwners;
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packager.InventorySummary;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
+import com.simibubi.create.foundation.item.ItemHelper;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -55,7 +59,54 @@ public final class SplitOrderUnpacking {
     private static final Map<Key, Remembered> RECIPES = new ConcurrentHashMap<>();
     private static final Map<Key, Long> WAITING_SINCE = new ConcurrentHashMap<>();
 
+    /** Set while a package is unpacked that is only a part of its order. */
+    private static final ThreadLocal<Boolean> UNPACKING_PART = ThreadLocal.withInitial(() -> false);
+
     private SplitOrderUnpacking() {
+    }
+
+    /** Whether the package being unpacked right now is only one of several packages of its order. */
+    public static boolean isUnpackingPartOfOrder() {
+        return UNPACKING_PART.get();
+    }
+
+    /** Create numbers the links of an order and the packages of each link; a single package is first and last in both. */
+    private static boolean isWholeOrder(ItemStack box) {
+        PackageItem.PackageOrderData data = box.get(AllDataComponents.PACKAGE_ORDER_DATA);
+        return data == null || data.linkIndex() == 0 && data.isFinalLink() && data.fragmentIndex() == 0 && data.isFinal();
+    }
+
+    private static Unpacker markingParts(ItemStack box, Unpacker create) {
+        if (isWholeOrder(box)) {
+            return create;
+        }
+        return context -> {
+            UNPACKING_PART.set(true);
+            try {
+                return create.unpack(context);
+            } finally {
+                UNPACKING_PART.set(false);
+            }
+        };
+    }
+
+    /** Whether the package holds more of an item than one craft of the recipe takes: it can never be put in as it is. */
+    static boolean holdsSeveralCrafts(ItemStack box, PackageOrderWithCrafts recipe) {
+        InventorySummary spare = new InventorySummary();
+        for (BigItemStack slot : recipe.getCraftingInformation()) {
+            if (!slot.stack.isEmpty()) {
+                spare.add(slot.stack, 1);
+            }
+        }
+        InventorySummary packed = new InventorySummary();
+        ItemHelper.getNonEmptyStacks(PackageItem.getContents(box)).forEach(packed::add);
+        return packed.getStacks().stream().anyMatch(item -> item.count > spare.getCountOf(item.stack));
+    }
+
+    private static void warnIfSeveralCrafts(ServerLevel level, BlockPos controller, ItemStack box, PackageOrderWithCrafts recipe) {
+        if (RegionOrders.crafts(recipe) > 1 && holdsSeveralCrafts(box, recipe)) {
+            DeliveryWarnings.needsRepackager(level, controller);
+        }
     }
 
     /**
@@ -65,10 +116,11 @@ public final class SplitOrderUnpacking {
      * @param create        Create's unpacking, called with the recipe context to use
      */
     public static boolean unpack(Level level, BlockPos target, ItemStack box, @Nullable PackageOrderWithCrafts context, boolean simulate,
-                                 boolean crafterTarget, Unpacker create) {
+                                 boolean crafterTarget, Unpacker createUnpacker) {
         if (!(level instanceof ServerLevel serverLevel) || !crafterTarget || !PackageItem.hasOrderData(box)) {
-            return create.unpack(context);
+            return createUnpacker.unpack(context);
         }
+        Unpacker create = markingParts(box, createUnpacker);
         Optional<BlockPos> controller = CreateCompat.controllerPos(level, target);
         if (controller.isEmpty()) {
             return create.unpack(context);
@@ -82,6 +134,9 @@ public final class SplitOrderUnpacking {
             if (unpacked && !simulate) {
                 RECIPES.put(key, new Remembered(context, now));
                 WAITING_SINCE.remove(key);
+            }
+            if (!unpacked) {
+                warnIfSeveralCrafts(serverLevel, controller.get(), box, context);
             }
             return unpacked;
         }
@@ -105,7 +160,9 @@ public final class SplitOrderUnpacking {
         }
         long since = WAITING_SINCE.computeIfAbsent(key, k -> now);
         if (now - since < maxWait) {
-            if (now - since >= WARN_AFTER_TICKS) {
+            if (context != null && context.orderedCrafts().size() > 1) {
+                DeliveryWarnings.needsRepackager(serverLevel, controller.get());
+            } else if (now - since >= WARN_AFTER_TICKS) {
                 DeliveryWarnings.waitingForRecipe(serverLevel, controller.get());
             }
             return false;

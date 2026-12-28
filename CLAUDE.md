@@ -1,13 +1,13 @@
 # Kontext für neue Sessions – Big Create Auto Crafter
 
-Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Diese Datei fasst alles zusammen, was eine neue Session wissen muss. Ausführliche Doku in `docs/01…07`, CurseForge-Material in `curseforge/`.
+Stand: 2026-12-28, Version **0.5.0** (`gradle.properties` → `mod_version`). Diese Datei fasst alles zusammen, was eine neue Session wissen muss. Ausführliche Doku in `docs/01…07`, CurseForge-Material in `curseforge/`.
 
 ## 1. Worum es geht
 
 - NeoForge-Mod für **Minecraft 1.21.1** und **Create 6.0.10**. Gebaut für das Modpack **Create Exta+ 2.0** des Nutzers.
 - **Ziel:** Creates Crafting-Ablauf (Stock Keeper mit JEI-„+“, Factory Gauges) funktioniert auch mit großen Mechanical-Crafter-Anlagen. Beispiel: Crushing Wheel mit 21 Zutaten auf einer 5×5-Anlage ohne Ecken.
 - **Profile:** Strg + Rechtsklick auf einen Mechanical Crafter registriert die ganze verbundene Crafter-Gruppe als **Bereich** (Region) eines **Profils**. Ein Profil kann mehrere Bereiche haben, z. B. 21er-Wand plus 3×3-Feld.
-- **Repository:** https://github.com/Blaublue1303/BigCreateAutoCrafter (öffentlich). `main` enthält 0.1.7 (PR #4 am 2026-12-14 gemergt); 0.2.0 kommt über den Zweig `claude/project-thread-mce5fa`.
+- **Repository:** https://github.com/Blaublue1303/BigCreateAutoCrafter (öffentlich). `main` enthält die letzte veröffentlichte Version.
 - **Lizenz:** MIT (`LICENSE`, auch in der JAR als `LICENSE_bigcreateautocrafter`).
 
 ## 2. Der Nutzer und wie wir zusammenarbeiten
@@ -53,11 +53,8 @@ Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Di
 2. **CurseForge:** Upload über `queue.json` im Repo `curseforge_upload` (siehe Abschnitt 3).
 3. **Aus `docs/06-todo.md`:**
    - R6: eigene Servervalidierung der Muster
-   - L3: mehr als 9 Itemtypen pro Auftrag
-   - R14: robuste Reihenfolge bei geteilten Paketen, z. B. Eimer
-   - Paketadresse automatisch vom Packager lesen
+   - R14: mehrere Crafts aus mehreren Packagern brauchen weiter einen Repackager
    - Datapack-Profile
-   - Client-Config für die Anhänger-Position
    - Test im vollständigen Modpack (Mixin-Konflikte R7)
 3b. **Multiplayer-Fehler (vom Nutzer gemeldet, Stand 2026-11-04), vom Nutzer noch nicht bestätigt behoben:** Auf dem Server (Crafty „Server 2.1“, NeoForge 21.1.250, Create 6.0.10, JEI 19.54.0.429, dazu Sable und Create Aeronautics) kam das Rezept nach einiger Zeit falsch an.
    - **0.1.6 (andere Session):** Schutz gegen unvollständige Gruppen (`CrafterUnpackingHandlerMixin` HEAD, `CreateCompat.isGroupComplete`) und Selbstheilung der Bereiche (`RegionRefresh`, `ProfileService.onPlayerTick` alle 100 Ticks). Die dort genannte Ursache „nicht geladener Chunk“ stimmt **nicht**: `Level.getBlockEntity` lädt auf dem Server-Thread den Chunk nach (geprüft in den NeoForge-Quellen). Der Schutz greift nur, wenn der Controller einen Crafter listet, dessen BlockEntity fehlt.
@@ -83,13 +80,13 @@ Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Di
 
 - Mod-ID `bigcreateautocrafter`, Paket `com.blaublue1303.bigcreateautocrafter`.
 - Netzwerkprotokoll `"6"` (`net/BcacNetwork.java`). Bei Änderungen an Payloads erhöhen.
-- Server-Config (`Config.java`): maxRegionWidth/Height 9, maxRegionsPerProfile 8, maxProfilesPerPlayer 16, splitOrderWaitSeconds 300, allowSharing true (geteilte Profile, ab 0.4.0). Client-Config (`client/ClientConfig.java`): tagOffsetY 0, highlightRegions true (Umrandung in der Welt bei Ctrl, ab 0.4.0), alternateRegions true (gleich große Bereiche wechseln sich ab, ab 0.4.0).
+- Server-Config (`Config.java`): maxRegionWidth/Height 9, maxRegionsPerProfile 8, maxProfilesPerPlayer 16, splitOrderWaitSeconds 300, maxCraftsWithoutRepackager 64 (ab 0.5.0), allowSharing true (geteilte Profile, ab 0.4.0). Client-Config (`client/ClientConfig.java`): tagOffsetY 0, highlightRegions true (Umrandung in der Welt bei Ctrl, ab 0.4.0), alternateRegions true (gleich große Bereiche wechseln sich ab, ab 0.4.0).
 - `scripts/fetch-dev-jars.sh` lädt Create- und JEI-JARs nach `libs/` (gitignored) zum Dekompilieren (z. B. mit Vineflower). Für den Build wird das nicht gebraucht.
 
 ## 6. Befehle und Tests
 
 - `./gradlew build`: JAR in `build/libs/bigcreateautocrafter-<version>.jar`.
-- `./gradlew runGameTestServer`: **32 GameTests**, headless. Laufen auch in der CI (`.github/workflows/build.yml`: build + GameTests, Job `oldest-neoforge` mit NeoForge 21.1.219, Job `client-smoke-test` mit xvfb).
+- `./gradlew runGameTestServer`: **44 GameTests**, headless. Laufen auch in der CI (`.github/workflows/build.yml`: build + GameTests, Job `oldest-neoforge` mit NeoForge 21.1.219, Job `client-smoke-test` mit xvfb).
 - Client-Smoke-Test (lokal und in CI, ca. 4 Minuten):
   `LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientSmokeTest`
   - Fenster 1600×900, GUI-Skalierung 3. Ergebnis in `run-smoketest/bcac-smoketest.txt` (`RESULT PASS`), Screenshots in `run-smoketest/screenshots/`.
@@ -100,7 +97,7 @@ Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Di
     4. Welt-Aufnahme: die 21er-Gruppe wird über Creates Entpacker mit den Crushing-Wheel-Zutaten befüllt.
     5. Echten Stock Keeper öffnen (Stock Ticker plus Blaze Burner, sonst schließt Create das Fenster).
     6. JEI-Handler prüfen.
-    7. Anhänger mit Tooltip, Panel, Profilfenster (Umbenennen und Adresse über den Server).
+    7. Bestellung mit 12 Itemsorten × 3 Crafts abschicken, Pakete am Packager prüfen (ab 0.5.0). Anhänger mit Tooltip, Panel, Profilfenster (Umbenennen und Adresse über den Server).
     8. Echte Factory Gauge: „Use Mechanical Crafting“ klicken, fremde Adresse eintragen, auf dem Server 21 Slots und 16/4/1 prüfen.
     9. Item-Renders fürs Logo.
   - Die Maus wird über Minecrafts Cursor-Callback bewegt, nicht per GLFW-Warp (GLFW meldet ältere Warps nach). Das Tutorial-Toast ist abgeschaltet.
@@ -115,8 +112,8 @@ Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Di
 | Netzwerk | `net/BcacNetwork.java`, `SyncProfilesPayload` (S2C), `CrafterClickPayload` (C2S), `EditProfilePayload` (C2S: RENAME, DELETE, SET_ADDRESS, REMOVE_REGION) |
 | Create-Anbindung | `compat/create/CreateCompat.java`, `ConnectedCrafterGroup.java`, `mixin/ConnectedInputAccessor.java` | verbundene Crafter-Gruppe in Creates Inventar-Reihenfolge lesen |
 | Rezepte | `recipe/GridRecipe.java`, `RegionPlacer.java` (Platzierung, Auto = kleinster passender Bereich), `Placement.java`, `PatternBuilder.java`, `RegionCraftable.java`, `FactoryArrangements.java` (Gauge: Zielbereich, Muster, Rezeptsuche) |
-| Pakete | `order/LargePatternPackaging.java`, `SplitOrderUnpacking.java`, `DeliveryWarnings.java` | große Muster nach Itemtyp verpacken, Start erst bei vollem Raster; Rezept innerhalb eines Auftrags teilen; Meldungen an den Besitzer |
-| Mixins | `mixin/PackageRepackageHelperMixin.java`, `CrafterUnpackingHandlerMixin.java`, `PackagerBlockEntityMixin.java`, `client/StockKeeperRequestScreenMixin.java`, `client/FactoryPanelScreenMixin.java`; Config `bigcreateautocrafter.mixins.json` (`defaultRequire: 0`, Plugin `mixinplugin/BcacMixinPlugin`: prüft nach dem Laden, ob jede Injektion greift; sonst Funktion aus, siehe `largeOrdersAvailable()`/`gaugeAvailable()`) |
+| Pakete | `order/RegionOrders.java` (ab 0.5.0: Rezept auf jedem Paket, Craft für Craft packen), `LargePatternPackaging.java`, `SplitOrderUnpacking.java`, `DeliveryWarnings.java` | große Muster nach Itemtyp verpacken, Start erst bei vollem Raster; Rezept innerhalb eines Auftrags teilen; Meldungen an den Besitzer |
+| Mixins | `mixin/PackageRepackageHelperMixin.java`, `CrafterUnpackingHandlerMixin.java`, `PackagerBlockEntityMixin.java`, `LogisticsManagerMixin.java`, `client/StockKeeperRequestScreenMixin.java`, `client/FactoryPanelScreenMixin.java`; Config `bigcreateautocrafter.mixins.json` (`defaultRequire: 0`, Plugin `mixinplugin/BcacMixinPlugin`: prüft nach dem Laden, ob jede Injektion greift; sonst Funktion aus, siehe `largeOrdersAvailable()`/`gaugeAvailable()`) |
 | JEI | `compat/jei/BcacJeiPlugin.java`, `RegionTransferHandler.java`, `JeiSmokeCheck.java` |
 | Client-UI | `client/ClientSelection.java`, `ProfileSelector.java` (Anhänger + Panel am Stock Keeper über ScreenEvents), `ProfileManagerScreen.java`, `CreateUi.java`, `ClientProfileCache.java`, `CrafterClickHandler.java`, `BcacKeyMappings.java` (Strg-Modifier, Taste fürs Profilfenster, standardmäßig nicht belegt), `RegionHighlighter.java` (Umrandung der Anlage in der Welt bei Ctrl, ab 0.4.0), `SelectionStore.java` (Auswahl am Stock Keeper pro Welt und Server merken, ab 0.4.0) |
 | Tests | `gametest/*` (7 Klassen + `TestCrafters`, Arena `data/bigcreateautocrafter/structure/empty7.nbt`), `client/smoketest/ClientSmokeTest.java`, `Showcase.java` |
@@ -152,8 +149,9 @@ Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Di
 - Gibt `unpack` `false` zurück, behält der Packager das Paket (bzw. der Frogport/das Band davor) und versucht es erneut.
 
 ### Wann ein Repackager nötig ist
-- **Ein Craft, Zutaten aus mehreren Packagern:** ab 0.1.7 ohne Repackager für registrierte Bereiche (das Paket mit Rezept muss innerhalb von 5 min ankommen).
-- **Mehrere Crafts in einem Auftrag:** weiter nur mit Repackager (sonst enthält ein Paket Items für mehrere Crafts und wird abgelehnt). Eine Gauge fordert immer einen Craft pro Auftrag an.
+- **Ein Craft, Zutaten aus mehreren Packagern:** ab 0.1.7 ohne Repackager für registrierte Bereiche. Ab 0.5.0 trägt jedes Paket das Rezept, wenn das Muster groß ist oder die Adresse zu einem Bereich passt (`RegionOrders.isRegionOrder`); sonst greift weiter das Merken über die Order-ID.
+- **Mehrere Crafts, ein Packager:** ab 0.5.0 ohne Repackager, `RegionOrders.sendCraftByCraft` gibt jedem Craft eine eigene Order-ID.
+- **Mehrere Crafts, mehrere Packager:** nur mit Repackager (sonst enthält ein Paket Items für mehrere Crafts und wird abgelehnt, der Besitzer bekommt eine Meldung). Eine Gauge fordert immer einen Craft pro Auftrag an.
 
 ## 9. Oberfläche im Create-Stil (wichtig für jede UI-Änderung)
 
@@ -188,14 +186,13 @@ Stand: 2026-12-23, Version **0.4.0** (`gradle.properties` → `mod_version`). Di
 - **Smoke-Test-Erkenntnisse:**
   - Der Stock-Keeper-Screen braucht einen Blaze Burner.
   - Der Client kennt ein frisch gesetztes BlockEntity erst nach dem Sync, also ein paar Ticks warten, bevor sein Fenster geöffnet wird.
+  - Gradle meldet auch dann Erfolg, wenn der GameTest-Server beim Laden abbricht. Der Job `oldest-neoforge` war deshalb bis 0.4.0 grün, ohne einen Test auszuführen (JEI braucht NeoForge 21.1.238). Seit 0.5.0 läuft er ohne JEI (`-PwithoutJei`) und prüft die Zeile „All n required tests passed“.
   - `canInteractWithBlock` begrenzt die Reichweite bei Strg-Klick.
   - Ein FakePlayer hat keinen Netzwerkkanal, deshalb überspringt `ProfileSync` ihn.
 
 ## 11. Git und GitHub
 
-- **Zweige (Stand 2026-12-14):**
-  - `main`: 0.1.7 (PR #4 gemergt) plus Release-Workflow.
-  - `claude/project-thread-mce5fa`: 0.2.0 (Fail-soft-Mixins, NeoForge ab 21.1.219, Wartezeit-Config, Adresse vom Frogport, Client-Config, Client-Test in CI).
+- **Zweige:** `main` enthält immer die letzte veröffentlichte Version; gearbeitet wird auf dem Zweig der jeweiligen Session.
 - **Veröffentlichen:** `mod_version` erhöhen, Abschnitt `## [x.y.z]` in `CHANGELOG.md` (wird Release-Text und CurseForge-Changelog), mergen. Der Tag `v<Version>` entsteht über `auto-release.yml` (Push auf `main`), von Hand nur nötig, wenn kein Auto-Release läuft. CurseForge-Upload zentral über `queue.json` im Repo `curseforge_upload`.
 - **Neue Arbeit:**
   1. Zweig von `main` neu aufsetzen, falls der PR des Zweigs schon gemerged ist.

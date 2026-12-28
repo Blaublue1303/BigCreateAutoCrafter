@@ -45,8 +45,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  */
 public class RegionTransferHandler implements IRecipeTransferHandler<StockKeeperRequestMenu, RecipeHolder<CraftingRecipe>> {
     private static final String KEY = BigCreateAutoCrafter.MODID + ".transfer.";
-    /** Create allows at most this many different item types in one Stock Keeper order (limit L3, unchanged). */
-    private static final int CREATE_MAX_ORDER_TYPES = 9;
 
     private final RecipeType<RecipeHolder<CraftingRecipe>> recipeType;
     private final IRecipeTransferHandlerHelper helper;
@@ -103,7 +101,7 @@ public class RegionTransferHandler implements IRecipeTransferHandler<StockKeeper
                 return tooltip(Component.translatable("create.gui.stock_keeper.already_ordering_recipe"));
             }
         }
-        if (screen.itemsToOrder.size() >= CREATE_MAX_ORDER_TYPES) {
+        if (screen.itemsToOrder.size() >= RegionCraftable.MAX_ORDER_TYPES) {
             return tooltip(Component.translatable("create.gui.stock_keeper.slots_full"));
         }
         Optional<GridRecipe> grid = GridRecipe.of(recipe.value());

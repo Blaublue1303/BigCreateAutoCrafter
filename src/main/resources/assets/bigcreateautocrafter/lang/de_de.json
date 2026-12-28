@@ -106,5 +106,9 @@
   "bigcreateautocrafter.manager.shown_in_world": "%s: %s Blöcke entfernt (%s)",
   "bigcreateautocrafter.configuration.allowSharing": "Geteilte Profile erlauben",
   "bigcreateautocrafter.configuration.highlightRegions": "Crafter-Gruppen bei gehaltener Profiltaste umranden",
-  "bigcreateautocrafter.configuration.alternateRegions": "Gleich große Bereiche wechseln sich ab"
+  "bigcreateautocrafter.configuration.alternateRegions": "Gleich große Bereiche wechseln sich ab",
+  "message.bigcreateautocrafter.delivery_items_in_way": "„%s“: In den Craftern liegen noch andere Items, das nächste Paket wartet. Nimm die Items aus den Craftern (Rechtsklick).",
+  "message.bigcreateautocrafter.delivery_needs_repackager": "„%s“: Dieses Paket enthält Items für mehrere Crafts und passt so nicht in die Anlage. Setze einen Repackager davor oder bestelle einen Craft nach dem anderen.",
+  "bigcreateautocrafter.configuration.maxCraftsWithoutRepackager": "Crafts pro Auftrag ohne Repackager",
+  "bigcreateautocrafter.selector.hidden_items": "Außerdem in dieser Bestellung"
 }

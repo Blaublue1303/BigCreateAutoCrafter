@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -22,19 +23,31 @@ import com.blaublue1303.bigcreateautocrafter.client.ProfileManagerScreen;
 import com.blaublue1303.bigcreateautocrafter.client.ProfileSelector;
 import com.blaublue1303.bigcreateautocrafter.client.RegionHighlighter;
 import com.blaublue1303.bigcreateautocrafter.compat.jei.JeiSmokeCheck;
+import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
 import com.blaublue1303.bigcreateautocrafter.profile.ProfileService;
+import com.blaublue1303.bigcreateautocrafter.recipe.GridRecipe;
+import com.blaublue1303.bigcreateautocrafter.recipe.Placement;
+import com.blaublue1303.bigcreateautocrafter.recipe.RegionCraftable;
+import com.blaublue1303.bigcreateautocrafter.recipe.RegionPlacer;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.content.kinetics.crafter.ConnectedInputHandler;
+import com.simibubi.create.content.kinetics.crafter.MechanicalCraftingRecipe;
 import com.simibubi.create.content.logistics.AddressEditBox;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelScreen;
+import com.simibubi.create.content.logistics.packager.PackagerBlock;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
+import com.simibubi.create.content.logistics.packagerLink.PackagerLinkBlockEntity;
+import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
 import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestMenu;
 import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen;
+import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
 import com.simibubi.create.content.logistics.stockTicker.StockTickerInteractionHandler;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.gui.widget.IconButton;
@@ -49,17 +62,25 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -83,7 +104,7 @@ public final class ClientSmokeTest {
     public static final String PROPERTY = "bigcreateautocrafter.clientSmokeTest";
     private static final int TIMEOUT_TICKS = 20 * 60;
 
-    private enum Phase { WAIT_TITLE, LOADING_WORLD, WORLD, HIGHLIGHT, OPEN_SCREEN, WAIT_SCREEN, SETTLE, TAG_TOOLTIP, DROPDOWN, MANAGER, RENAMED,
+    private enum Phase { WAIT_TITLE, LOADING_WORLD, WORLD, HIGHLIGHT, OPEN_SCREEN, WAIT_SCREEN, SETTLE, MANY_TYPES, TAG_TOOLTIP, DROPDOWN, MANAGER, RENAMED,
         GAUGE_SETUP, GAUGE_OPEN, GAUGE_SAVE, GAUGE_CHECK, ITEM_RENDERS, DONE }
 
     private static Phase phase = Phase.WAIT_TITLE;
@@ -92,7 +113,12 @@ public final class ClientSmokeTest {
     private static volatile BlockPos origin;
     private static volatile BlockPos tickerPos;
     private static volatile BlockPos gaugePos;
+    private static volatile BlockPos storagePos;
     private static CompletableFuture<String> gaugeCheck;
+    private static CompletableFuture<String> orderCheck;
+    /** Ingredients of the made-up 4×3 recipe (nothing a crushing wheel needs, so the JEI check still finds no stock for it). */
+    private static final List<Item> TWELVE = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.COPPER_INGOT, Items.DIAMOND, Items.EMERALD,
+            Items.REDSTONE, Items.LAPIS_LAZULI, Items.COAL, Items.QUARTZ, Items.BRICK, Items.CLAY_BALL, Items.FLINT);
     private static int[] gaugeFirstInput = {0, 0};
     private static String lastScreen = "";
 
@@ -198,6 +224,27 @@ public final class ClientSmokeTest {
                             RESULTS.addAll(JeiSmokeCheck.check(menu));
                         }
                         screenshot(mc, "bcac-smoke-stockkeeper.png");
+                        orderTwelveTypes(mc);
+                        next(Phase.MANY_TYPES);
+                    }
+                }
+                case MANY_TYPES -> {
+                    StockKeeperRequestScreen stockKeeper = (StockKeeperRequestScreen) mc.screen;
+                    if (ticks == 5) {
+                        ProfileSelector.hiddenItemsArea(stockKeeper).ifPresentOrElse(area -> moveMouse(mc, area.getX() + 4, area.getY() + 4),
+                                () -> RESULTS.add("FAIL no [+n] for an order with 12 item types"));
+                    }
+                    if (ticks == 15) {
+                        screenshot(mc, "bcac-smoke-many-types.png");
+                        // Create's send button (StockKeeperRequestScreen.isConfirmHovered)
+                        stockKeeper.addressBox.setValue("big_crafter");
+                        stockKeeper.mouseClicked(stockKeeper.getGuiLeft() + 226 - 50, stockKeeper.getGuiTop() + stockKeeper.getYSize() - 32, 0);
+                    }
+                    if (ticks == 35) {
+                        orderCheck = mc.getSingleplayerServer().submit(ClientSmokeTest::checkPackagesOnServer);
+                    }
+                    if (ticks > 35 && orderCheck.isDone()) {
+                        RESULTS.add(orderCheck.join());
                         next(Phase.TAG_TOOLTIP);
                         ProfileSelector.tagArea().ifPresent(tag -> moveMouse(mc, tag.getX() + tag.getWidth() / 2, tag.getY() + tag.getHeight() / 2));
                     }
@@ -383,7 +430,53 @@ public final class ClientSmokeTest {
             // Create closes the Stock Keeper screen without a seated keeper or a Blaze Burner next to the ticker
             level.setBlock(tickerPos.east(), AllBlocks.BLAZE_BURNER.getDefaultState()
                     .setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.SMOULDERING), 3);
+            // a storage in the ticker's network: barrel, Packager on top, Stock Link on the Packager
+            storagePos = origin.offset(5, 0, 2);
+            level.setBlock(storagePos, Blocks.BARREL.defaultBlockState(), 3);
+            for (int i = 0; i < TWELVE.size(); i++) {
+                ((BarrelBlockEntity) level.getBlockEntity(storagePos)).setItem(i, new ItemStack(TWELVE.get(i), 32));
+            }
+            level.setBlock(storagePos.above(), AllBlocks.PACKAGER.getDefaultState().setValue(PackagerBlock.FACING, Direction.UP), 3);
+            level.setBlock(storagePos.above(2), AllBlocks.STOCK_LINK.getDefaultState()
+                    .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR), 3);
+            ((PackagerLinkBlockEntity) level.getBlockEntity(storagePos.above(2))).behaviour.freqId =
+                    ((StockTickerBlockEntity) level.getBlockEntity(tickerPos)).behaviour.freqId;
         });
+    }
+
+    /** Orders 3 crafts of a recipe with 12 different ingredients, the way the JEI "+" does. */
+    private static void orderTwelveTypes(Minecraft mc) {
+        StockKeeperRequestScreen screen = (StockKeeperRequestScreen) mc.screen;
+        NonNullList<Ingredient> cells = NonNullList.create();
+        TWELVE.forEach(item -> cells.add(Ingredient.of(item)));
+        CraftingRecipe recipe = new MechanicalCraftingRecipe("", CraftingBookCategory.MISC, new ShapedRecipePattern(4, 3, cells, Optional.empty()),
+                new ItemStack(Items.CAKE), false);
+        List<CrafterRegion> regions = ClientSelection.current(mc.level.dimension()).regions(mc.level.dimension());
+        Placement placement = RegionPlacer.placeAuto(GridRecipe.of(recipe).orElseThrow(), regions, region -> 0).orElseThrow();
+        RegionCraftable craftable = new RegionCraftable(new ItemStack(Items.CAKE), recipe, placement);
+        screen.recipesToOrder.add(craftable);
+        screen.requestCraftable(craftable, 3);
+        boolean ok = screen.itemsToOrder.size() == 12 && craftable.count == 3 && screen.itemsToOrder.stream().allMatch(item -> item.count == 3);
+        RESULTS.add((ok ? "PASS" : "FAIL") + " order with " + screen.itemsToOrder.size() + " item types for " + craftable.count + " crafts");
+    }
+
+    /** The order above as it left the storage: two packages (9 + 3 types) per craft, all with the recipe for the 21 crafters. */
+    private static String checkPackagesOnServer() {
+        ServerLevel level = Minecraft.getInstance().getSingleplayerServer().overworld();
+        if (!(level.getBlockEntity(storagePos.above()) instanceof PackagerBlockEntity packager)) {
+            return "FAIL packager missing";
+        }
+        List<ItemStack> boxes = new ArrayList<>();
+        if (!packager.heldBox.isEmpty()) {
+            boxes.add(packager.heldBox);
+        }
+        packager.queuedExitingPackages.forEach(box -> boxes.add(box.stack));
+        long withRecipe = boxes.stream().map(PackageItem::getOrderContext)
+                .filter(context -> PackageOrderWithCrafts.hasCraftingInformation(context) && context.getCraftingInformation().size() == 21).count();
+        long orders = boxes.stream().map(PackageItem::getOrderId).distinct().count();
+        boolean ok = boxes.size() == 6 && withRecipe == 6 && orders == 3;
+        return (ok ? "PASS" : "FAIL") + " 3 crafts with 12 item types left as " + boxes.size() + " packages, " + withRecipe
+                + " with recipe, " + orders + " order ids";
     }
 
     /** A Factory Gauge block with four panels: crushing wheel (top left) fed by andesite alloy, planks and stone. */

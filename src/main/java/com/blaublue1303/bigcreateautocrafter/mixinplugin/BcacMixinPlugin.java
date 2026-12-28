@@ -31,7 +31,8 @@ public final class BcacMixinPlugin implements IMixinConfigPlugin {
     public static final List<String> SERVER_TARGETS = List.of(
             "com.simibubi.create.impl.unpacking.CrafterUnpackingHandler",
             "com.simibubi.create.content.logistics.packager.repackager.PackageRepackageHelper",
-            "com.simibubi.create.content.logistics.packager.PackagerBlockEntity");
+            "com.simibubi.create.content.logistics.packager.PackagerBlockEntity",
+            "com.simibubi.create.content.logistics.packagerLink.LogisticsManager");
     /** Client side screens changed by this mod. */
     public static final List<String> CLIENT_TARGETS = List.of(
             "com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen",
