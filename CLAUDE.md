@@ -186,6 +186,7 @@ Stand: 2026-12-28, Version **0.5.0** (`gradle.properties` → `mod_version`). Di
 - **Smoke-Test-Erkenntnisse:**
   - Der Stock-Keeper-Screen braucht einen Blaze Burner.
   - Der Client kennt ein frisch gesetztes BlockEntity erst nach dem Sync, also ein paar Ticks warten, bevor sein Fenster geöffnet wird.
+  - Gradle meldet auch dann Erfolg, wenn der GameTest-Server beim Laden abbricht. Der Job `oldest-neoforge` war deshalb bis 0.4.0 grün, ohne einen Test auszuführen (JEI braucht NeoForge 21.1.238). Seit 0.5.0 läuft er ohne JEI (`-PwithoutJei`) und prüft die Zeile „All n required tests passed“.
   - `canInteractWithBlock` begrenzt die Reichweite bei Strg-Klick.
   - Ein FakePlayer hat keinen Netzwerkkanal, deshalb überspringt `ProfileSync` ihn.
 
