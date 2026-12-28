@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.blaublue1303.bigcreateautocrafter.Config;
+import com.blaublue1303.bigcreateautocrafter.profile.RegionOwners;
 import com.google.common.collect.Lists;
+import com.simibubi.create.content.kinetics.crafter.CrafterHelper;
 import com.simibubi.create.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
@@ -12,6 +14,7 @@ import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
 import com.simibubi.create.foundation.item.ItemHelper;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -78,25 +81,56 @@ public final class LargePatternPackaging {
 
     /**
      * Guard for Create's {@code CrafterUnpackingHandler}: after a package was unpacked into a crafter group, Create
-     * starts crafting immediately (empty crafters allowed). For large patterns that arrive in several packages this
-     * would start with an incomplete grid, so crafting only starts once every pattern slot has its item.
+     * starts crafting immediately (empty crafters allowed). Patterns that arrive in several packages would start with an
+     * incomplete grid, so crafting only starts once every pattern slot has its item. This applies to large patterns, and
+     * on registered regions also to small ones whose order was split into several packages.
      */
     public static boolean shouldStartCrafting(Level level, BlockPos pos, MechanicalCrafterBlockEntity crafter, PackageOrderWithCrafts orderContext) {
         if (!PackageOrderWithCrafts.hasCraftingInformation(orderContext)) {
             return true;
         }
         List<BigItemStack> pattern = orderContext.getCraftingInformation();
-        return !isLarge(pattern) || !isPlausible(pattern) || allPatternSlotsFilled(pattern, crafter.getInput().getInventories(level, pos));
+        if (!isPlausible(pattern) || !isLarge(pattern) && !SplitOrderUnpacking.isUnpackingPartOfOrder()) {
+            return true;
+        }
+        return allPatternSlotsFilled(pattern, crafter.getInput().getInventories(level, pos)) || !isLarge(pattern) && !isRegistered(level, pos);
     }
 
+    /** Whether every slot of the pattern holds its item. */
     public static boolean allPatternSlotsFilled(List<BigItemStack> pattern, List<? extends IItemHandler> inventories) {
         int max = Math.min(pattern.size(), inventories.size());
         for (int i = 0; i < max; i++) {
-            if (!pattern.get(i).stack.isEmpty() && inventories.get(i).getStackInSlot(0).isEmpty()) {
+            ItemStack wanted = pattern.get(i).stack;
+            if (!wanted.isEmpty() && !ItemStack.isSameItemSameComponents(wanted, inventories.get(i).getStackInSlot(0))) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Whether a crafter holds an item that does not belong to this recipe (left behind, or from another delivery).
+     * Putting the package in anyway would craft a mix of both. Only checked for large patterns and registered regions.
+     */
+    public static boolean isBlockedByOtherItems(Level level, BlockPos pos, List<BigItemStack> pattern) {
+        MechanicalCrafterBlockEntity crafter = CrafterHelper.getCrafter(level, pos);
+        return crafter != null && isPlausible(pattern) && holdsOtherItems(pattern, crafter.getInput().getInventories(level, pos))
+                && (isLarge(pattern) || isRegistered(level, pos));
+    }
+
+    public static boolean holdsOtherItems(List<BigItemStack> pattern, List<? extends IItemHandler> inventories) {
+        for (int i = 0; i < inventories.size(); i++) {
+            ItemStack held = inventories.get(i).getStackInSlot(0);
+            ItemStack wanted = i < pattern.size() ? pattern.get(i).stack : ItemStack.EMPTY;
+            if (!held.isEmpty() && !ItemStack.isSameItemSameComponents(wanted, held)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRegistered(Level level, BlockPos pos) {
+        return level instanceof ServerLevel serverLevel && !RegionOwners.of(serverLevel, pos).isEmpty();
     }
 
     private static ItemStack box(List<ItemStack> contents, PackageOrderWithCrafts context, RandomSource random) {

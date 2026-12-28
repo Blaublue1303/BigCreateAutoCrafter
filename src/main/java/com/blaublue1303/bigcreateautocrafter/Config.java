@@ -29,6 +29,12 @@ public final class Config {
                     "one after another, which can put them into the wrong crafters).")
             .defineInRange("splitOrderWaitSeconds", 300, 0, 3600);
 
+    public static final ModConfigSpec.IntValue MAX_CRAFTS_WITHOUT_REPACKAGER = BUILDER
+            .comment("An order for several crafts on a registered region is packed craft by craft when all its items come from one",
+                    "packager, so it needs no Repackager. This is the largest number of crafts per order that is packed this way",
+                    "(at least one package per craft). Bigger orders are sent like Create does and need a Repackager. 0 = never.")
+            .defineInRange("maxCraftsWithoutRepackager", 64, 0, 1024);
+
     public static final ModConfigSpec.IntValue REGION_CHECK_SECONDS = BUILDER
             .comment("How often (seconds) a player's stored regions are compared with the real crafters.",
                     "Higher values save a little server time on servers with many players and regions.")
@@ -54,6 +60,10 @@ public final class Config {
     public static long splitOrderWaitTicks() {
         int seconds = SPEC.isLoaded() ? SPLIT_ORDER_WAIT_SECONDS.get() : SPLIT_ORDER_WAIT_SECONDS.getDefault();
         return seconds * 20L;
+    }
+
+    public static int maxCraftsWithoutRepackager() {
+        return SPEC.isLoaded() ? MAX_CRAFTS_WITHOUT_REPACKAGER.get() : MAX_CRAFTS_WITHOUT_REPACKAGER.getDefault();
     }
 
     /** Largest pattern (slot count) the server accepts from a client: the biggest region the config allows. */

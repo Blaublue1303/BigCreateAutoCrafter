@@ -87,6 +87,7 @@ Eine Factory Gauge fordert immer **einen** Craft pro Auftrag an. Ohne Repackager
   - **NeoForge ab 21.1.219** (wie Create 6.0.10), vorher 21.1.250. Die CI testet zusätzlich mit 21.1.219.
   - Client-Smoke-Test läuft jetzt in GitHub Actions. 32 GameTests.
   - Logo, Link, längere Beschreibung und KI-Hinweis in der Mod-Liste.
+- **0.5.0:** mehr als 9 Itemtypen, mehrere Crafts ohne Repackager (ein Packager), Rezept auf jedem Paket, Meldungen bei blockierten Paketen. Details in `CHANGELOG.md`.
 - **0.1.7:** Zutaten aus mehreren Packagern ohne Repackager. Wahrscheinliche Ursache des Mehrspieler-Fehlers „Rezept kommt nach einiger Zeit falsch an“.
   - **Ursache (im Create-Code belegt):** Kommen die Zutaten eines Auftrags aus mehreren Lagern, bekommt nur das Paket des ersten Packagers das Rezept. Creates Entpacker füllt die übrigen Pakete der Reihe nach in die Crafter, also an falsche Stellen. Welcher Packager zuerst dran ist, hängt vom Lagerbestand ab, deshalb tritt es erst „nach einiger Zeit“ auf.
   - **Lösung:** Alle Pakete eines Auftrags tragen dieselbe Auftragsnummer. Die Mod merkt sich das Rezept des ersten Pakets und legt die anderen damit richtig ein. Kommt ein Paket ohne Rezept zuerst an, wartet es im Packager, bis das Rezept da ist (höchstens 5 Minuten). Gilt für registrierte Bereiche; fremde Crafter-Gruppen verhalten sich wie bei Create.
@@ -139,6 +140,6 @@ Eine Factory Gauge fordert immer **einen** Craft pro Auftrag an. Ohne Repackager
   - Geprüft sind die Server-Logik (29 GameTests, darunter Bereichswahl, Rezeptsuche und Muster mit dem echten Crushing-Wheel-Rezept) und der Client (Smoke-Test: beide Client-Mixins, Anhänger, Panel, Profilfenster, echte Factory Gauge bis zum gespeicherten Muster auf dem Server).
   - Nicht getestet ist das Bestellen und Craften mit echten Paketwegen. Den Stock-Keeper-Weg hast du mit 0.0.2 im Spiel bestätigt, er nutzt dasselbe Muster-Format.
 - **Gauge und Bereich müssen demselben Spieler gehören.** Der Client kennt nur die eigenen Profile.
-- **Höchstens 9 verschiedene Itemtypen pro Auftrag** (Create-Limit, unverändert).
+- **Mehr als 9 Itemtypen pro Auftrag** gehen nur über Rezepte auf Bereichen (ab 0.5.0). Von Hand hinzugefügte Items bleiben bei Creates Grenze von 9.
 - **Unstapelbare Zutaten** (z. B. Eimer) können einen Craft auf mehrere Pakete verteilen. Kommen die Pakete über mehrere Crafts hinweg durcheinander an, kann der Packager blockieren (R14).
 - **JEI-Version des Packs** ist weiter unbestätigt. Die Mod nutzt die Transfer-API, die in allen JEI-19.x-Versionen existiert.

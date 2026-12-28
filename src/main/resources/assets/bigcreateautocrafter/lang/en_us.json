@@ -106,5 +106,9 @@
   "bigcreateautocrafter.manager.shown_in_world": "%s: %s blocks away (%s)",
   "bigcreateautocrafter.configuration.allowSharing": "Allow shared profiles",
   "bigcreateautocrafter.configuration.highlightRegions": "Outline crafter groups while holding the profile key",
-  "bigcreateautocrafter.configuration.alternateRegions": "Equal regions take turns"
+  "bigcreateautocrafter.configuration.alternateRegions": "Equal regions take turns",
+  "message.bigcreateautocrafter.delivery_items_in_way": "\"%s\": the crafters still hold items of something else, the next package waits. Take the items out of the crafters (right-click them).",
+  "message.bigcreateautocrafter.delivery_needs_repackager": "\"%s\": this package holds items for several crafts and cannot be put in. Put a Repackager in front of the crafters, or order one craft at a time.",
+  "bigcreateautocrafter.configuration.maxCraftsWithoutRepackager": "Crafts per order without a Repackager",
+  "bigcreateautocrafter.selector.hidden_items": "Also in this order"
 }

@@ -2,6 +2,20 @@
 
 > **AI disclosure:** This mod was made with the help of AI (Claude by Anthropic). Analysis, code and texts were largely written by the AI and are tested and published by Blaublue1303.
 
+## [0.5.0]
+
+Made with the help of AI (Claude by Anthropic). Install 0.5.0 on client and server to get everything; 0.4.0 can still connect. Profiles are kept.
+
+**New**
+- **Recipes with more than 9 different ingredients** can be ordered at the Stock Keeper on your regions. Create stops at 9 item types per order; region orders now get room for every ingredient of the recipe. Hover the "[+n]" below the order to see the items that do not fit into the 9 slots.
+- **Several crafts in one order without a Repackager:** if all ingredients come from one packager, it now packs craft by craft, so every craft arrives in its own package(s). Works for up to 64 crafts per order (server setting `maxCraftsWithoutRepackager`, 0 = off). With ingredients from several packagers you still need a Repackager for more than one craft.
+- **The recipe is on every package** of an order for a region. Packages from other storages no longer have to wait for the one that carries the recipe.
+- **Clear messages** to the owner when a package cannot be put in: items of something else are left in the crafters, or the package holds several crafts and needs a Repackager.
+
+**Fixes**
+- Regions of up to 9 crafters could start with a half-filled grid when the ingredients came from several packagers. They now wait for the whole order, as bigger regions already did.
+- Items left behind in the crafters could be mixed into the next big recipe. The package now waits until the crafters are empty.
+
 ## [0.4.0]
 
 Made with the help of AI (Claude by Anthropic). Client and server both need 0.4.0. Profiles from older versions are kept.

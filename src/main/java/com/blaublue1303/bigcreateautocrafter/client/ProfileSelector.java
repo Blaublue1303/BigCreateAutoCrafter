@@ -12,6 +12,7 @@ import org.lwjgl.glfw.GLFW;
 import com.blaublue1303.bigcreateautocrafter.profile.CrafterRegion;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen;
 
 import net.minecraft.ChatFormatting;
@@ -44,6 +45,9 @@ public final class ProfileSelector {
     private static final int PANEL_PADDING = 6;
     private static final int MANAGE_GAP = 4;
     private static final float PANEL_Z = 350;
+    /** Create draws this many items of an order. */
+    private static final int VISIBLE_ORDER_ITEMS = 9;
+    private static final int MAX_LISTED_ITEMS = 20;
 
     private static final ItemStack CRAFTER = AllBlocks.MECHANICAL_CRAFTER.asStack();
     /** Marks profiles that are shared with all players. */
@@ -115,7 +119,37 @@ public final class ProfileSelector {
             renderPanel(graphics, font, panel, current, mouseX, mouseY);
         } else if (hovered) {
             graphics.renderComponentTooltip(font, tooltip(current), mouseX, mouseY);
+        } else {
+            renderHiddenItems(graphics, font, screen, mouseX, mouseY);
         }
+    }
+
+    /** Where Create draws "[+n]" for the items of an order that do not fit into its 9 slots; empty if they all fit. */
+    public static Optional<Rect2i> hiddenItemsArea(StockKeeperRequestScreen screen) {
+        int hidden = screen.itemsToOrder.size() - VISIBLE_ORDER_ITEMS;
+        if (hidden <= 0) {
+            return Optional.empty();
+        }
+        // Create 6.0.10: x + windowWidth - 40, orderY + 21 with orderY = y + windowHeight - 72
+        return Optional.of(new Rect2i(screen.getGuiLeft() + screen.getXSize() - 40, screen.getGuiTop() + screen.getYSize() - 51,
+                Minecraft.getInstance().font.width("[+" + hidden + "]"), 9));
+    }
+
+    /** Hovering "[+n]" lists the items behind it. */
+    private static void renderHiddenItems(GuiGraphics graphics, Font font, StockKeeperRequestScreen screen, int mouseX, int mouseY) {
+        if (hiddenItemsArea(screen).filter(area -> contains(area, mouseX, mouseY)).isEmpty()) {
+            return;
+        }
+        List<Component> lines = new ArrayList<>();
+        lines.add(CreateUi.header(Component.translatable(KEY + "hidden_items")));
+        List<BigItemStack> hidden = screen.itemsToOrder.subList(VISIBLE_ORDER_ITEMS, screen.itemsToOrder.size());
+        for (BigItemStack item : hidden.subList(0, Math.min(hidden.size(), MAX_LISTED_ITEMS))) {
+            lines.add(Component.literal(item.count + "× ").append(item.stack.getHoverName()).withStyle(ChatFormatting.GRAY));
+        }
+        if (hidden.size() > MAX_LISTED_ITEMS) {
+            lines.add(Component.literal("…").withStyle(ChatFormatting.GRAY));
+        }
+        graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
 
     public static void onMouseClicked(ScreenEvent.MouseButtonPressed.Pre event) {

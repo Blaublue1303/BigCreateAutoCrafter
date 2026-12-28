@@ -40,6 +40,17 @@ public abstract class CrafterUnpackingHandlerMixin {
         }
     }
 
+    /** Never mix two recipes in the grid: the package waits until crafters holding something else are empty. */
+    @Inject(method = "unpack", at = @At("HEAD"), cancellable = true)
+    private void bcac$keepRecipesApart(Level level, BlockPos pos, BlockState state, Direction side, List<ItemStack> items,
+                                       PackageOrderWithCrafts orderContext, boolean simulate, CallbackInfoReturnable<Boolean> cir) {
+        if (PackageOrderWithCrafts.hasCraftingInformation(orderContext)
+                && LargePatternPackaging.isBlockedByOtherItems(level, pos, orderContext.getCraftingInformation())) {
+            DeliveryWarnings.itemsInTheWay(level, pos);
+            cir.setReturnValue(false);
+        }
+    }
+
     @WrapOperation(method = "unpack", at = @At(value = "INVOKE",
             target = "Lcom/simibubi/create/content/kinetics/crafter/MechanicalCrafterBlockEntity;checkCompletedRecipe(Z)V"))
     private void bcac$waitForCompletePattern(MechanicalCrafterBlockEntity crafter, boolean poweredStart, Operation<Void> original,

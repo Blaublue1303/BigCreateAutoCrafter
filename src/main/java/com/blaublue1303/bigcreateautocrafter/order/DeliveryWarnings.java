@@ -30,7 +30,11 @@ public final class DeliveryWarnings {
         /** No package with the recipe came in time; Create's own order-less filling was used. */
         GAVE_UP("delivery_gave_up", ChatFormatting.RED),
         /** The controller lists a crafter Create cannot reach; the package waits. */
-        GROUP_INCOMPLETE("delivery_incomplete", ChatFormatting.RED);
+        GROUP_INCOMPLETE("delivery_incomplete", ChatFormatting.RED),
+        /** Crafters still hold items of something else; the package waits. */
+        ITEMS_IN_THE_WAY("delivery_items_in_way", ChatFormatting.RED),
+        /** The package holds items of several crafts; only a Repackager can sort them. */
+        NEEDS_REPACKAGER("delivery_needs_repackager", ChatFormatting.RED);
 
         private final String key;
         private final ChatFormatting colour;
@@ -44,6 +48,14 @@ public final class DeliveryWarnings {
     private record Key(ResourceKey<Level> dimension, BlockPos controller, Kind kind) {
     }
 
+    /** How long the crafters of a group have been blocked by other items, and when that was last seen. */
+    private record Blocked(long since, long lastSeen) {
+    }
+
+    /** Items of a running craft are in the way for a moment as well: only report what lasts longer. */
+    private static final long BLOCKED_WARN_AFTER_TICKS = 20 * 30;
+    private static final long BLOCKED_FORGET_TICKS = 20 * 10;
+    private static final Map<Key, Blocked> BLOCKED = new ConcurrentHashMap<>();
     private static final Map<Key, Long> LAST = new ConcurrentHashMap<>();
 
     private DeliveryWarnings() {
@@ -61,6 +73,25 @@ public final class DeliveryWarnings {
     public static void groupIncomplete(Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel) {
             report(serverLevel, CreateCompat.controllerPos(level, pos).orElse(pos), Kind.GROUP_INCOMPLETE);
+        }
+    }
+
+    public static void needsRepackager(ServerLevel level, BlockPos controller) {
+        report(level, controller, Kind.NEEDS_REPACKAGER);
+    }
+
+    /** {@code pos} is any crafter of the group. Reported once it has lasted for {@link #BLOCKED_WARN_AFTER_TICKS}. */
+    public static void itemsInTheWay(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        BlockPos controller = CreateCompat.controllerPos(level, pos).orElse(pos).immutable();
+        long now = level.getGameTime();
+        BLOCKED.values().removeIf(b -> now < b.lastSeen() || now - b.lastSeen() > BLOCKED_FORGET_TICKS);
+        Blocked blocked = BLOCKED.compute(new Key(level.dimension(), controller, Kind.ITEMS_IN_THE_WAY),
+                (key, before) -> new Blocked(before == null ? now : before.since(), now));
+        if (now - blocked.since() >= BLOCKED_WARN_AFTER_TICKS) {
+            report(serverLevel, controller, Kind.ITEMS_IN_THE_WAY);
         }
     }
 
@@ -91,5 +122,6 @@ public final class DeliveryWarnings {
 
     public static void clear() {
         LAST.clear();
+        BLOCKED.clear();
     }
 }
